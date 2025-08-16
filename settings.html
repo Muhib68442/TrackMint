@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | TrackMint</title>
+    <link rel="stylesheet" href="res/css/style.css">
+    <style>
+        header img{
+            width : 12%;
+            height: 12%;
+        }
+        header h3{
+            font-size: 1.3rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="res/img/favicon.png" alt="logo">
+        <h3>TrackMint</h3>
+    </header>
+
+    <section class="bar" style="margin-bottom: 30px;">
+        <div>
+            <a href="index.html"><img src="res/img/back.svg" alt="back"></a>
+            <p>Settings</p>
+        </div>
+    </section>
+
+    <section class="settings-section">
+        <div class="setting">
+            <label for="">Set Currency</label>
+            <select name="currency" id="currency">
+                <option value="...">...</option>
+                <option value="BDT">BDT</option>
+                <option value="BDT">INR</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="CAD">CAD</option>
+            </select>
+        </div>
+
+        <div class="setting">
+            <p>Theme</p>
+            <div>
+                <input type="radio" name="theme" id="light">
+                <label for="light">Light</label>
+                <input type="radio" name="theme" id="dark">
+                <label for="dark">Dark</label>
+            </div>
+        </div>
+
+        <div class="setting">
+            <p>Font Size</p>
+            <div>
+                <input type="radio" name="fsize" id="medium">
+                <label for="medium">Medium</label>
+                <input type="radio" name="fsize" id="large">
+                <label for="large">Large</label>
+            </div>
+        </div>
+        
+        <div class="setting" style="margin-bottom: 30px;">Set an App Lock</div>
+        
+        
+        <div class="w-setting">
+            <div class="setting">Backup</div>
+            <div class="setting">Restore</div>
+        </div>
+        <div class="setting">Refresh App</div>
+
+        
+        <div class="setting" style="color: var(--danger); margin-bottom: 30px;">Clear All Data</div>
+
+        <div class="setting">Tutorial / Instructions</div>
+        <div class="w-setting">
+            <a href="about.html" class="setting">About App</a>
+            <div class="setting">Share App</div>
+        </div>
+    </section>
+
+    <footer id="settings">
+        <p>TrackMint</p>
+        <p>v 1.0.1</p>
+    </footer>
+
+
+    
+</body>
+<script src="res/js/jquery.js"></script>
+</html>
