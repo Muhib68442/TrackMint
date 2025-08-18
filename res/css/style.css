@@ -79,9 +79,9 @@ header h3{
     min-height: 80px;
     padding : 10px 10px;
     color : var(--textB);
-    font-family : fontSB;
+    font-family : fontM;
     text-align : center;
-
+    text-decoration: none;
     display: flex; 
     justify-content: space-evenly;
     align-items: center;
@@ -145,6 +145,7 @@ header h3{
     padding : 10px 10px 10px 10px;
     font-family : fontM;
     width : 100%;
+    border: none;
 }
 .add-record-section div button{
     background-color : var(--theme);
@@ -156,6 +157,7 @@ header h3{
     font-family: fontSB;
     text-align: center;
     color : var(--textB);
+    border : none;
 }
 
 /* ADD-RECORD ENDS */
@@ -185,8 +187,8 @@ header h3{
     /* justify-content: center; */
     /* align-items: flex-start; */
     gap : 10px;
-
 }
+
 
 .existing-record-section ul li a{
     background-color : var(--theme);
@@ -202,11 +204,22 @@ header h3{
     font-family : fontM;
     text-decoration: none;
     width: 100% !important;
+    transition : 0.3s;
+
+}
+
+.existing-record-section ul li a:hover{
+    background-color : var(--success);
+    border-radius: 10px;
+    color : var(--textW);
+    font-size : 1rem;
+    font-family : fontM;
+    transition : 0.3s;
+    border : 2px solid var(--text-B);
 }
 .existing-record-section ul li a p{
     font-family : fontM;
     font-size : 1rem;
-    color : var(--textB);
 }
 .existing-record-section ul li a p:nth-child(1){
     width : 50%;
@@ -294,7 +307,7 @@ footer#landing p{
     width :  24px;
     height : 24px;
 }
-.bar div input{
+.bar div input, .bar div p{
     font-family : fontSB;
     font-size : 1.3rem;
     color : var(--textB);
@@ -367,24 +380,12 @@ footer#landing p{
 .total-hr{
     width : 100%;
     border : 0.8px solid var(--textB);
-    border-radius: 10px;
+    border-radius: 10px; 
 }
-.subtotal-hr{
-    width : 100%;
-    border : 1.5px solid var(--textB);
-    border-radius: 10px;
-}
-
-.subtotal{
+#totalRecord{
     font-family : fontSB !important;
-    font-size : 1rem !important;
-
-    display: flex;
-    justify-content: space-ven;
-    align-items: center;
-    gap : 10px;
-    width : 100%;
-    color : var(--textB) !important;
+    font-size : 1.4rem !important;
+    margin : 5px 0px;
 }
 /* EXPENCE-CONTAINER ENDS */
 

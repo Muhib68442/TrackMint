@@ -11,7 +11,6 @@ function lget(key){
 
 
 
-
 console.log("script.js Loaded");
 $(document).ready(function () {
   // jQuery STARTS--------------------------------------------
@@ -23,20 +22,27 @@ for (let i = 0; i < localStorage.length; i++) {
     let key = localStorage.key(i);
     let parsed = JSON.parse(localStorage.getItem(key));
 
-    // console.log("Title:", parsed.title);
+    // COUNT TOTAL DEPOSIT
+    let totalDeposit = 0;
+    for (let j = 0; j < parsed.entries.length; j++) {
+        if (parsed.entries[j].sign == "+") {
+            totalDeposit += parseInt(parsed.entries[j].amount);
+        }
+    }
 
+
+    // SHOW ALL EXISTING RECORDS 
     $("#recordList").append(`
-            <li>
-                <a href="expences.html?title=${key}">
-                    <p class="record-name">${key}</p>
-                    
-                    <p class="record-name">></p>
-
-                </a>
-            </li>
-        `);
+        <li>
+            <a href="expences.html?title=${key}">
+                <p class="record-name">${key}</p>
+                <p class="record-amount">= ${totalDeposit}</p>
+                <p class="price">></p>
+            </a>
+        </li>
+    `);
+ 
 }
-
 
 
 // ADD A RECORD
@@ -50,11 +56,59 @@ $("#addRecord").click(function () {
             entries: [],
         };
         lset(recordName, JSON.stringify(obj));
-        window.location.href = "index.html";
+        // window.location.href = "index.html";
     }
+
+    $("#recordList").html("");
+
+    // NEWLY ADDED RECORD + SHOW ECISTING RECORD (SMOOTH APPEND)
+    for (let i = 0; i < localStorage.length; i++) {
+        let key = localStorage.key(i);
+        let parsed = JSON.parse(localStorage.getItem(key));
+
+        let totalDeposit = 0;
+        for (let j = 0; j < parsed.entries.length; j++) {
+            if (parsed.entries[j].sign == "+") {
+                totalDeposit += parseInt(parsed.entries[j].amount);
+            }
+        }
+        let addhtml = $(`
+            <li style="display:none">
+                <a href="expences.html?title=${key}">
+                    <p class="record-name">${key}</p>
+                    <p class="record-amount">$</p>
+                    <p class="price">></p>
+                </a>
+            </li>
+        `);
+
+        $("#recordList").append(addhtml);
+        addhtml.slideDown(200);
+
+        $("#record_name").val("");
+    }
+
+    
 })
 
 
+// COUNT TOTAL RECORDS & TOTAL EXPENSE
+let totalRecords = 0;
+let totalExpense = 0;
+for (let i = 0; i < localStorage.length; i++) {
+    let key = localStorage.key(i);
+    let parsed = JSON.parse(localStorage.getItem(key));
+    totalRecords++;
+    
+    for (let j = 0; j < parsed.entries.length; j++) {
+        if (parsed.entries[j].sign == "-") {
+            totalExpense += parseInt(parsed.entries[j].amount);
+        }
+    }
+
+}
+$("#recordCount").text(totalRecords);
+$("#expenseCount").text(totalExpense);
 
 
 
@@ -69,14 +123,15 @@ $("#addRecord").click(function () {
 
 
 
-// EXPENSES.HTML PAGE------------------
 
-// GET Title from URL
+// EXPENSES.HTML PAGE----------------------------------------------
+
+// GET TITLE FROM URL
 const params = new URLSearchParams(window.location.search);
 const getTitle = params.get("title");
 
 
-// SHOW EXPENSES
+// SHOW EXPENSES 
 for (let i = 0; i < localStorage.length; i++) {
     let key = localStorage.key(i);
     let parsed = JSON.parse(localStorage.getItem(key));
@@ -85,7 +140,6 @@ for (let i = 0; i < localStorage.length; i++) {
     // CHANGE BAR TITLE
     $("#recordTitle").val(getTitle);
 
-    // console.log(parsed.title, getTitle);
     for(let j = 0; j < parsed.entries.length; j++){
         if (key == getTitle) {
             // console.log(parsed.title);
@@ -96,12 +150,11 @@ for (let i = 0; i < localStorage.length; i++) {
             // SHOW ENTRIES
             $(".expenses-container").append(`
                 <div class="record">
-                    <input type="text" name="record_name" id="recordName" value="${parsed.entries[j].name}" readonly>
+                    <input type="text" id="recordName" value="${parsed.entries[j].name}" readonly>
                     <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_sign" id="recordSign" value="${parsed.entries[j].sign}" readonly>
                     <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_value" id="recordValue" value="${parsed.entries[j].amount}" readonly>
                 </div>
             `);
-
 
             // DETERMINE DEPOSIT AND EXPENSE 
             let deposit = 0;
@@ -116,16 +169,9 @@ for (let i = 0; i < localStorage.length; i++) {
             $("#totalDeposit").text(deposit);
             $("#totalExpense").text(expense);
 
-
-
-
-
-        
+        }   
     }
-}
-}
-
-
+}// show expenses ends
 
 
 // DELETE A RECORD 
@@ -167,28 +213,55 @@ $(document).ready(function () {
 });
 
 
-
-
-// ADD ENTRY IF PLUS
+// ADD ENTRY IF PLUS [+]
 $("#plus").click(() => {
     if($("#entryName").val() == "" || $("#entryAmount").val() == "") return;
+
     let entryName = $("#entryName").val();
     let entryAmount = $("#entryAmount").val();
     let sign = "+";
 
     let tourKey = $("#recordTitle").val();
     let parsed = JSON.parse(localStorage.getItem(tourKey));
+
     let obj = {
         name: entryName,
         sign: sign,
         amount: entryAmount,
     };
+
+    // localStorage update
     parsed.entries.push(obj);
     lset(tourKey, JSON.stringify(parsed));
-    window.location.href = "expences.html?title=" + tourKey;
-})
 
-// ADD ENTRY IF MINUS
+    // window.location.href = "expences.html?title=" + tourKey;
+
+    // SCROLL DOWN 
+    $(".expenses-container").scrollTop($(".expenses-container")[0].scrollHeight);
+
+    // ADD NEW ENTRY [+] (SMOOTH APPEND)
+    let color = sign === "+" ? "var(--success)" : "var(--danger)";
+    let $newRecord = $(`
+        <div class="record" style="display:none">
+            <input type="text" value="${entryName}" readonly>
+            <input type="text" value="${sign}" readonly>
+            <input type="text" value="${entryAmount}" style="color:${color}" readonly>
+        </div>
+    `);
+
+    $(".expenses-container").append($newRecord);
+    $newRecord.slideDown(200); 
+
+    // UPDATE TOTAL DEPOSIT 
+    $("#totalDeposit").text(parseInt($("#totalDeposit").text()) + parseInt(entryAmount));
+
+    // input clear
+    $("#entryName").val("");
+    $("#entryAmount").val("");
+});
+
+
+// ADD ENTRY IF MINUS [-]
 $("#minus").click(() => {
     if($("#entryName").val() == "" || $("#entryAmount").val() == "") return;
     let entryName = $("#entryName").val();
@@ -204,15 +277,41 @@ $("#minus").click(() => {
     };
     parsed.entries.push(obj);
     lset(tourKey, JSON.stringify(parsed));
-    window.location.href = "expences.html?title=" + tourKey;
+
+    // window.location.href = "expences.html?title=" + tourKey;
+    
+    // SCROLL DOWN 
+    $(".expenses-container").scrollTop($(".expenses-container")[0].scrollHeight);
+
+    // ADD NEW ENTRY [-] (SMOOTH APPEND)
+   let color = sign === "+" ? "var(--success)" : "var(--danger)";
+    let $newRecord = $(`
+        <div class="record" style="display:none">
+            <input type="text" value="${entryName}" readonly>
+            <input type="text" value="${sign}" style="color:${color}" readonly>
+            <input type="text" value="${entryAmount}" style="color:${color}" readonly>
+        </div>
+    `);
+
+    $(".expenses-container").append($newRecord);
+    $newRecord.slideDown(200); 
+
+
+    // UPDATE TOTAL EXPENSE
+    $("#totalExpense").text(parseInt($("#totalExpense").text()) + parseInt(entryAmount));
+
+
+    // input clear
+    $("#entryName").val("");
+    $("#entryAmount").val("");
+
 })
 
 
-// TOTAL 
+// TOTAL [=]
 $("#equal").click(() => {
     var total = 0;
 
-    // আগের total remove
     $(".expenses-container .total-hr, .expenses-container .record#totalRecord").remove();
 
     for (let i = 0; i < localStorage.length; i++) {
@@ -229,17 +328,29 @@ $("#equal").click(() => {
         }
     }
 
-    // append new total
+   // append new total
+    let sign = total < 0 ? "-" : "+";
+    let style = "font-family : fontSB; font-size : 1.1rem;";
     let color = total < 0 ? "var(--danger)" : "var(--success)";
-    $(".expenses-container").append(`
-        <hr class="total-hr">
-        <div class="record" id="totalRecord">
-            <input type="text" name="record_name" id="recordName" value="Total" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="" readonly>
-            <input type="text"  name="record_value" id="recordValue" value="${total}" style="color: ${color}" readonly>
+    let totalHtml = `
+        <hr class="total-hr" style="display:none; border-color:${color};">
+        <div class="record" id="totalRecord" style="display:none">
+            <input type="text" id="recordName" value="Remaining" readonly style="${style}" >
+            <input type="text" id="recordSign" value="${sign}" readonly style="${style}">
+            <input type="text" id="recordValue" value="${Math.abs(parseInt(total))}" style="color:${color}" readonly style="${style}">
         </div>
-    `);
+    `;
+
+    $(".expenses-container").append(totalHtml);
+
+    // animate
+    $(".total-hr").fadeIn(200);
+    $("#totalRecord").slideDown(200);
+
 });
+
+
+
 
 
 
