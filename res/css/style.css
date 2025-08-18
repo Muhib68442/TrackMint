@@ -294,13 +294,16 @@ footer#landing p{
     width :  24px;
     height : 24px;
 }
-.bar div p{
+.bar div input{
     font-family : fontSB;
     font-size : 1.3rem;
     color : var(--textB);
     overflow : hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    border : none;
+    width : 100%;
+    background-color: transparent;
 }
 /* BAR ENDS */
 
@@ -419,22 +422,22 @@ footer#landing p{
     width: 100%; 
     margin : 0px auto;
 
-    position : absolute;
+    position : sticky;
     bottom : 20px;
     left : 50%;
-    transform: translateX(-50%);
+    /* transform: translateX(-50%); */
 
     background-color : var(--bg);
     padding : 20px 20px;
     border-radius: 10px;
     /* box-shadow: var(--boxshadow); */
 }
-.input:focus-within {
+/* .input:focus-within {
     position : sticky;
     bottom : 0px;
     left : 50%;
     transform: translateX(0%);
-}
+} */
 .input div{
     display: flex;
     justify-content: space-between;

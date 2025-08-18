@@ -25,79 +25,48 @@
     <section class="bar">
         <div>
             <a href="index.html"><img src="res/img/back.svg" alt="back"></a>
-            <p>Ratargul Tour</p>
+            <!-- <p id="recordTitle"></p> -->
+            <input type="text" id="recordTitle" readonly>
         </div>
         <div>
             <img src="res/img/copy.svg" alt="copy">
-            <img src="res/img/delete.svg" alt="delete">
+            <img src="res/img/delete.svg" alt="delete" id="deleteRecord">
         </div>
     </section>
 
     <section class="expenses-container">
-        <div class="record">
-            <input type="text" name="record_name" id="recordName" value="Muhib" readonly>
+   <!-- <div class="record">
+            <input type="text" name="record_name" id="recordName" value="Dummy" readonly>
             <input type="text" name="record_sign" id="recordSign" value="+" readonly>
             <input type="text" name="record_value" id="recordValue" value="100" readonly>
         </div>
        
-        <div class="record">
-            <input type="text" name="record_name" id="recordName" value="Bus Vara" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="-" readonly>
-            <input type="text" name="record_value" id="recordValue" value="20" readonly>
-        </div>
-
-        <div class="record">
-            <input type="text" name="record_name" id="recordName" value="Breakfast" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="-" readonly>
-            <input type="text" name="record_value" id="recordValue" value="20" readonly>
-        </div>
-
-        <div class="record">
-            <input type="text" name="record_name" id="recordName" value="Tea" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="-" readonly>
-            <input type="text" name="record_value" id="recordValue" value="10" readonly>
-        </div>
-
-        <hr class="total-hr">
-
-        <div class="record">
-            <input type="text" name="total" id="recordTotal" value="Total" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="+" readonly>
-            <input type="text" name="record_value" id="recordValue" value="50" readonly>
-        </div>
-
-        <div class="record">
-            <input type="text" name="record_name" id="recordName" value="Muhib" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="+" readonly>
-            <input type="text" name="record_value" id="recordValue" value="100" readonly>
-        </div>
-        
         <hr class="subtotal-hr">
 
         <div class="subtotal" style="font-family: fontSB; font-size:1.3rem; color:var(--textB);">
             <p style="width:70%;">Remaining</p>
             <p style="width:8%; text-align:center; color:var(--success);">=</p>
             <p style="width:25%; text-align:right; color:var(--success);">100</p>
-        </div>
+        </div> -->
     </section>
 
     <section class="expense-summary">
-        <p>Deposit = 800</p>
-        <p>Expense = 800</p>
+        <p>Deposit = <span id="totalDeposit"></span></p>
+        <p>Expense = <span id="totalExpense"></span></p>
     </section>
     
     <section class="input">
         <div>
-            <input type="radio" id="radio+" name="radio" value="+"> 
-            <label for="radio+">+</label>
-            <button>=</button>
+            <input type="radio" id="radio+" checked name="radio" value="+"> 
+            <label for="radio+" id="plus">+</label>
+            <button id="equal">=</button>
             <input type="radio" id="radio-" name="radio" value="-">
-            <label for="radio-">-</label>
+            <label for="radio-" id="minus">-</label>
         </div>
 
         <div class="add-record-input">
-            <input type="text" name="record_name" id="recordName" placeholder="Record Label">
-            <input type="number" name="amount" id="amount" placeholder="Amount">
+            <input type="text" name="record_name" id="entryName" placeholder="Record Label">
+            <input type="number" name="amount" id="entryAmount" placeholder="Amount">
             <!-- <button id="addRecord">+</button> -->
         </div>
 
@@ -107,4 +76,5 @@
     
 </body>
 <script src="res/js/jquery.js"></script>
+<script src="res/js/script.js"></script>
 </html>
