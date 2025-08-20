@@ -685,3 +685,16 @@ footer#settings{
 }
 
 /*-------------------------- ABOUT ENDS -------------------------- */
+
+
+
+/* SPA - expenses.html */
+#expenses{
+    display: none;
+}
+#settings{
+    display: none;
+}
+#about{
+    display: none;
+}

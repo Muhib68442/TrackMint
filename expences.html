@@ -15,58 +15,7 @@
         }
     </style>
 </head>
-<body>
 
-    <header>
-        <img src="res/img/favicon.png" alt="logo">
-        <h3>TrackMint</h3>
-    </header>
-
-    <section class="bar">
-        <div>
-            <a href="index.html"><img src="res/img/back.svg" alt="back"></a>
-            <!-- <p id="recordTitle"></p> -->
-            <input type="text" id="recordTitle" readonly>
-        </div>
-        <div>
-            <img src="res/img/copy.svg" alt="copy">
-            <img src="res/img/delete.svg" alt="delete" id="deleteRecord">
-        </div>
-    </section>
-
-    <section class="expenses-container">
-        <!-- APPENDING -->
-        <!-- <div class="record">
-            <input type="text" id="recordName" value="${parsed.entries[j].name}" readonly>
-            <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_sign" id="recordSign" value="${parsed.entries[j].sign}" readonly>
-            <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_value" id="recordValue" value="${parsed.entries[j].amount}" readonly>
-        </div> -->
-    </section>
-
-    <section class="expense-summary">
-        <p>Deposit = <span id="totalDeposit">0</span></p>
-        <p>Expense = <span id="totalExpense">0</span></p>
-    </section>
-    
-    <section class="input">
-        <div>
-            <input type="radio" id="radio+" checked name="radio" value="+"> 
-            <label for="radio+" id="plus">+</label>
-            <button id="equal">=</button>
-            <input type="radio" id="radio-" name="radio" value="-">
-            <label for="radio-" id="minus">-</label>
-        </div>
-
-        <div class="add-record-input">
-            <input type="text" name="record_name" id="entryName" placeholder="Record Label">
-            <input type="number" name="amount" id="entryAmount" placeholder="Amount">
-        </div>
-
-    </section>
-
-
-    
-</body>
 <script src="res/js/jquery.js"></script>
 <script src="res/js/script.js"></script>
 </html>

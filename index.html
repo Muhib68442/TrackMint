@@ -10,79 +10,276 @@
     <link rel="stylesheet" href="res/css/style.css">
 </head>
 <body>
-
     <header>
         <img src="res/img/favicon.png" alt="logo">
         <h3>TrackMint</h3>
     </header>
 
-    <section class="card-section">
-        <div class="box1">
-            <p><span id="recordCount">0</span> Records</p>
-            <p><span id="expenseCount">0</span> <span id="currency">BDT</span></p>
+    <!-- SPA - index.html -->
+    <section id="index">
+
+        <section class="card-section">
+            <div class="box1">
+                <p><span id="recordCount">0</span> Records</p>
+                <p><span id="expenseCount">0</span> <span id="currency">BDT</span></p>
+            </div>
+            <a class="box2" id="aboutBtn">
+                <img src="res/img/settings.svg" alt="ico">
+                <p class="">Info</p>
+            </a>
+            <a class="box3" id="settingsBtn">
+                <img src="res/img/settings.svg" alt="ico">
+                <p class="">Settings</p>
+            </a>
+        </section>
+
+        <section class="add-record-section">
+            <h3>Add Record</h3>
+            <div>
+                <input type="text" name="record_name" id="recordName" placeholder="Record Label">
+                <button id="addRecord">+</button>
+            </div>
+        </section>
+
+        <section class="existing-record-section">
+            <h3>Existing Records</h3>
+            <ul id="recordList">
+                <!-- <li>
+                    <a href="expences.html">
+                        <p class="record-name">Ratargul Tour</p>
+                        <p class="record-price">30,000 BDT</p>
+                        <p class="record-price">></p>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="#">
+                        <p class="record-name">Electricity Bill</p>
+                        <p class="record-price">30,000 BDT</p>
+                        <p class="record-price">></p>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="#">
+                        <p class="record-name">Bajar</p>
+                        <p class="record-price">30,000 BDT</p>
+                        <p class="record-price">></p>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="#">
+                        <p class="record-name">Barbeque Party at Rooftop</p>
+                        <p class="record-price">30,000 BDT</p>
+                        <p class="record-price">></p>
+                    </a>
+                </li> -->
+            </ul>
+        </section>
+
+        <footer id="landing">
+            <p>Your Expense, Your Control</p>
+        </footer>
+
+    </section>
+
+
+    <!-- SPA - expenses.html -->
+    <section id="expenses">
+
+        <!-- <header>
+            <img src="res/img/favicon.png" alt="logo">
+            <h3>TrackMint</h3>
+        </header> -->
+
+        <section class="bar">
+            <div>
+                <a id="backbtn"><img src="res/img/back.svg" alt="back"></a>
+                <input type="text" id="recordTitle" readonly>
+            </div>
+            <div>
+                <img src="res/img/copy.svg" alt="copy">
+                <img src="res/img/delete.svg" alt="delete" id="deleteRecord">
+            </div>
+        </section>
+
+        <section class="expenses-container">
+            <!-- APPENDING -->
+            <!-- <div class="record">
+                <input type="text" id="recordName" value="${parsed.entries[j].name}" readonly>
+                <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_sign" id="recordSign" value="${parsed.entries[j].sign}" readonly>
+                <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_value" id="recordValue" value="${parsed.entries[j].amount}" readonly>
+            </div> -->
+        </section>
+
+        <section class="expense-summary">
+            <p>Deposit = <span id="totalDeposit">0</span></p>
+            <p>Expense = <span id="totalExpense">0</span></p>
+        </section>
+        
+        <section class="input">
+            <div>
+                <input type="radio" id="radio+" checked name="radio" value="+"> 
+                <label for="radio+" id="plus">+</label>
+                <button id="equal">=</button>
+                <input type="radio" id="radio-" name="radio" value="-">
+                <label for="radio-" id="minus">-</label>
+            </div>
+
+            <div class="add-record-input">
+                <input type="text" name="record_name" id="entryName" placeholder="Record Label">
+                <input type="number" name="amount" id="entryAmount" placeholder="Amount">
+            </div>
+
+        </section>
+
+
+        
+    </section>
+
+
+
+    <!-- SETTINGS - SPA -->
+    <section id="settings">
+
+        <!-- <header>
+            <img src="res/img/favicon.png" alt="logo">
+            <h3>TrackMint</h3>
+        </header> -->
+
+        <section class="bar" style="margin-bottom: 30px;">
+            <div>
+                <a id="backbtnSettings"><img src="res/img/back.svg" alt="back"></a>
+                <p>Settings</p>
+            </div>
+        </section>
+
+        <section class="settings-section">
+            <div class="setting">
+                <label for="">Set Currency</label>
+                <select name="currency" id="currency">
+                    <option value="...">...</option>
+                    <option value="BDT">BDT</option>
+                    <option value="BDT">INR</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="CAD">CAD</option>
+                </select>
+            </div>
+
+            <div class="setting">
+                <p>Theme</p>
+                <div>
+                    <input type="radio" name="theme" id="light">
+                    <label for="light">Light</label>
+                    <input type="radio" name="theme" id="dark">
+                    <label for="dark">Dark</label>
+                </div>
+            </div>
+
+            <div class="setting">
+                <p>Font Size</p>
+                <div>
+                    <input type="radio" name="fsize" id="medium">
+                    <label for="medium">Medium</label>
+                    <input type="radio" name="fsize" id="large">
+                    <label for="large">Large</label>
+                </div>
+            </div>
+            
+            <div class="setting" style="margin-bottom: 30px;">Set an App Lock</div>
+            
+            
+            <div class="w-setting">
+                <div class="setting">Backup</div>
+                <div class="setting">Restore</div>
+            </div>
+            <div class="setting">Refresh App</div>
+
+            
+            <div class="setting" style="color: var(--danger); margin-bottom: 30px;">Clear All Data</div>
+
+            <div class="setting">Tutorial / Instructions</div>
+            <div class="w-setting">
+                <a href="about.html" class="setting">About App</a>
+                <div class="setting">Share App</div>
+            </div>
+        </section>
+
+        <footer id="settings">
+            <p>TrackMint</p>
+            <p>v 1.0.1</p>
+        </footer>
+
+
+        
+    </section>
+
+
+    <!-- ABOUT - SPA -->
+     <section id="about">
+
+        <section class="bar" style="margin-bottom: 30px;">
+            <div>
+                <a id="backbtnAbout"><img src="res/img/back.svg" alt="back"></a>
+                <p>About App</p>
+            </div>
+        </section>
+
+        <section class="about-branding">
+            <img src="res/img/favicon.png" alt="logo">
+            <div>
+                <h3>TrackMint</h3>
+                <p>Your Expense, Your Control</p>
+            </div>
+        </section>
+
+        <section class="about-info">
+            <p>Version : 1.0.1 (First Release)</p>     
+            <p>What's New : </p>        
+            <ul>
+                <li>Shareable List</li>
+                <li>Offline Support</li>
+                <li>Enhanced UI</li>
+                <li>Backup & Restore</li>
+            </ul>
+            <p class="copyright"> &copy; 2025 TrackMint. All Rights Reserved</p>
+        </section>
+
+        <div class="about-container">
+            
+            <a href="https://github.com/muhib68442/TrackMint" class="about">
+                <img src="res/img/github.svg" alt="github">
+                <p>Visit App Site</p>
+            </a>
+            
+            <a href="https://muhib68442.github.io/Portfolio" class="about">
+                <img src="res/img/developer.svg" alt="developer">
+                <p>Visit Developer Portfolio</p>
+            </a>
+    
+            <a href="mailto:muhib2929@gmail.com" class="about">
+                <img src="res/img/report.svg" alt="report/feedback">
+                <p>Report or Feedback</p>
+            </a>
+
+            <button><img src="res/img/share.svg" alt="share">Share app with Friends</button>
+            
+
         </div>
-        <a class="box2" href="about.html">
-            <img src="res/img/settings.svg" alt="ico">
-            <p class="">Info</p>
-        </a>
-        <a class="box3" href="settings.html">
-            <img src="res/img/settings.svg" alt="ico">
-            <p class="">Settings</p>
-        </a>
+
+
+
+        
     </section>
 
-    <section class="add-record-section">
-        <h3>Add Record</h3>
-        <div>
-            <input type="text" name="record_name" id="recordName" placeholder="Record Label">
-            <button id="addRecord">+</button>
-        </div>
-    </section>
 
-    <section class="existing-record-section">
-        <h3>Existing Records</h3>
-        <ul id="recordList">
-            <!-- <li>
-                <a href="expences.html">
-                    <p class="record-name">Ratargul Tour</p>
-                    <p class="record-price">30,000 BDT</p>
-                    <p class="record-price">></p>
-                </a>
-            </li>
-
-            <li>
-                <a href="#">
-                    <p class="record-name">Electricity Bill</p>
-                    <p class="record-price">30,000 BDT</p>
-                    <p class="record-price">></p>
-                </a>
-            </li>
-
-            <li>
-                <a href="#">
-                    <p class="record-name">Bajar</p>
-                    <p class="record-price">30,000 BDT</p>
-                    <p class="record-price">></p>
-                </a>
-            </li>
-
-            <li>
-                <a href="#">
-                    <p class="record-name">Barbeque Party at Rooftop</p>
-                    <p class="record-price">30,000 BDT</p>
-                    <p class="record-price">></p>
-                </a>
-            </li> -->
-        </ul>
-    </section>
-
-    <footer id="landing">
-        <p>Your Expense, Your Control</p>
-    </footer>
     
 </body>
     <!-- jQuery -->
     <script src="res/js/jquery.js"></script>
     <script src="res/js/script.js"></script>
+    <script src="res/js/script2.js"></script>
     <script src="res/js/test.js"></script>
 </html>
