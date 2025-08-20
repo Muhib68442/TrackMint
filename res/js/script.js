@@ -45,10 +45,11 @@ for (let i = 0; i < localStorage.length; i++) {
 }
 
 
+
+
 // ADD A RECORD
 $("#addRecord").click(function () {
     let recordName = $("#recordName").val();
-    // alert(recordName);
 
     if (recordName != "") {
         let obj = {
@@ -56,40 +57,35 @@ $("#addRecord").click(function () {
             entries: [],
         };
         lset(recordName, JSON.stringify(obj));
-        // window.location.href = "index.html";
     }
 
-    $("#recordList").html("");
+    let key = recordName;
+    let parsed = JSON.parse(localStorage.getItem(key));
 
-    // NEWLY ADDED RECORD + SHOW ECISTING RECORD (SMOOTH APPEND)
-    for (let i = 0; i < localStorage.length; i++) {
-        let key = localStorage.key(i);
-        let parsed = JSON.parse(localStorage.getItem(key));
+    let totalDeposit = 0;
 
-        let totalDeposit = 0;
-        for (let j = 0; j < parsed.entries.length; j++) {
-            if (parsed.entries[j].sign == "+") {
-                totalDeposit += parseInt(parsed.entries[j].amount);
-            }
-        }
-        let addhtml = $(`
-            <li style="display:none">
-                <a href="expences.html?title=${key}">
-                    <p class="record-name">${key}</p>
-                    <p class="record-amount">$</p>
-                    <p class="price">></p>
-                </a>
-            </li>
-        `);
+    // CREATE HTML FOR NEW RECORD
+    let addhtml = $(`
+        <li style="display:none">
+            <a href="expences.html?title=${key}">
+                <p class="record-name">${key}</p>
+                <p class="record-amount">= ${totalDeposit}</p>
+                <p class="price">></p>
+            </a>
+        </li>
+    `);
 
-        $("#recordList").append(addhtml);
-        addhtml.slideDown(200);
+    // APPEND AND SLIDE DOWN
+    $("#recordList").append(addhtml);
+    addhtml.slideDown(200);
 
-        $("#record_name").val("");
-    }
+    // CLEAR INPUT
+    $("#recordName").val("");
 
-    
-})
+    // INCREASE RECORD COUNT 
+    $("#recordCount").text(parseInt($("#recordCount").text()) + 1);
+});
+
 
 
 // COUNT TOTAL RECORDS & TOTAL EXPENSE
@@ -109,18 +105,6 @@ for (let i = 0; i < localStorage.length; i++) {
 }
 $("#recordCount").text(totalRecords);
 $("#expenseCount").text(totalExpense);
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -350,6 +334,25 @@ $("#equal").click(() => {
 });
 
 
+
+// EDIT A ENTRY 
+$("#recordName").dblclick(function() {
+    var oldData = $(this).val();
+
+    $(this).removeAttr("readonly").focus(); 
+
+    $(this).one("blur", function() {
+        $(this).attr("readonly", true); 
+
+        let newTitle = $(this).val(); 
+        let oldTitle = oldData;
+
+        // console.log("Key renamed:", oldTitle, "→", newTitle);
+
+        
+
+    });
+});
 
 
 

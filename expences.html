@@ -35,24 +35,17 @@
     </section>
 
     <section class="expenses-container">
-   <!-- <div class="record">
-            <input type="text" name="record_name" id="recordName" value="Dummy" readonly>
-            <input type="text" name="record_sign" id="recordSign" value="+" readonly>
-            <input type="text" name="record_value" id="recordValue" value="100" readonly>
-        </div>
-       
-        <hr class="subtotal-hr">
-
-        <div class="subtotal" style="font-family: fontSB; font-size:1.3rem; color:var(--textB);">
-            <p style="width:70%;">Remaining</p>
-            <p style="width:8%; text-align:center; color:var(--success);">=</p>
-            <p style="width:25%; text-align:right; color:var(--success);">100</p>
+        <!-- APPENDING -->
+        <!-- <div class="record">
+            <input type="text" id="recordName" value="${parsed.entries[j].name}" readonly>
+            <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_sign" id="recordSign" value="${parsed.entries[j].sign}" readonly>
+            <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_value" id="recordValue" value="${parsed.entries[j].amount}" readonly>
         </div> -->
     </section>
 
     <section class="expense-summary">
-        <p>Deposit = <span id="totalDeposit"></span></p>
-        <p>Expense = <span id="totalExpense"></span></p>
+        <p>Deposit = <span id="totalDeposit">0</span></p>
+        <p>Expense = <span id="totalExpense">0</span></p>
     </section>
     
     <section class="input">
@@ -67,7 +60,6 @@
         <div class="add-record-input">
             <input type="text" name="record_name" id="entryName" placeholder="Record Label">
             <input type="number" name="amount" id="entryAmount" placeholder="Amount">
-            <!-- <button id="addRecord">+</button> -->
         </div>
 
     </section>
