@@ -1,6 +1,7 @@
 /* spacing 8px */      
 :root {
-    --bg: #28a745;
+    --bg: #3ca855;
+    /* --bg: #28a745; */
     --theme: #F2F9F2;
 
     --textB: #333333;
@@ -340,14 +341,14 @@ footer#landing p{
     overflow-x: hidden; 
 }
 
-.record{
+.entry{
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap : 10px;
     width : 100%;
 }
-.record input{
+.entry input{
     font-family : fontM;
     font-size : 1rem;
     color : var(--textB);
@@ -361,18 +362,18 @@ footer#landing p{
 
     /* background-color: #1E7E34; */
 }
-.record input:nth-child(1){
+.entry input:nth-child(1){
     width : 70%;
     overflow : hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.record input:nth-child(2){
+.entry input:nth-child(2){
     width : 8%;
     color : var(--success);      /* CHANGE */
     text-align: center;
 }
-.record input:nth-child(3){
+.entry input:nth-child(3){
     width : 25%;
     color : var(--success);     /* CHANGE */
     text-align: right;
@@ -593,7 +594,7 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
 .w-setting a{
     text-decoration: none;
 }
-footer#settings{
+.settings-footer{
     font-family : fontSB;
     font-size : 1.2rem;
     color : var(--textB);
@@ -698,3 +699,6 @@ footer#settings{
 #about{
     display: none;
 }
+
+
+/*-------------------------- QUICK CALCULATOR -------------------------- */

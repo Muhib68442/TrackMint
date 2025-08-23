@@ -128,13 +128,9 @@ $(document).on("click", ".record", function(){
     $("#index").hide(200);
     $("#expenses").show(200);
 
-    // window.location.href = "expences.html?title=" + recordName;
-
-
     // EXPENSES.HTML PAGE----------------------------------------------
 
     var getTitle = title;
-
 
     // SHOW EXPENSES 
     $(".expenses-container").empty();
@@ -152,7 +148,7 @@ $(document).on("click", ".record", function(){
 
                 // SHOW ENTRIES
                 $(".expenses-container").append(`
-                    <div class="record">
+                    <div class="entry">
                         <input type="text" id="recordName" value="${parsed.entries[j].name}" readonly>
                         <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_sign" id="recordSign" value="${parsed.entries[j].sign}" readonly>
                         <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_value" id="recordValue" value="${parsed.entries[j].amount}" readonly>
@@ -160,17 +156,20 @@ $(document).on("click", ".record", function(){
                 `);
 
                 // DETERMINE DEPOSIT AND EXPENSE 
-                let deposit = 0;
-                let expense = 0;
-                for (let k = 0; k < parsed.entries.length; k++) {
-                    if (parsed.entries[k].sign == "+") {
-                        deposit += parseInt(parsed.entries[k].amount);
-                    } else {
-                        expense += parseInt(parsed.entries[k].amount);
+                function determineDepositExpense(){
+                    let deposit = 0;
+                    let expense = 0;
+                    for (let k = 0; k < parsed.entries.length; k++) {
+                        if (parsed.entries[k].sign == "+") {
+                            deposit += parseInt(parsed.entries[k].amount);
+                        } else {
+                            expense += parseInt(parsed.entries[k].amount);
+                        }
                     }
+                    $("#totalDeposit").text(deposit);
+                    $("#totalExpense").text(expense);
                 }
-                $("#totalDeposit").text(deposit);
-                $("#totalExpense").text(expense);
+                determineDepositExpense();
 
                
             }
@@ -237,15 +236,13 @@ $(document).on("click", ".record", function(){
         parsed.entries.push(obj);
         lset(tourKey, JSON.stringify(parsed));
 
-        // window.location.href = "expences.html?title=" + tourKey;
-
         // SCROLL DOWN 
         $(".expenses-container").scrollTop($(".expenses-container")[0].scrollHeight);
 
         // ADD NEW ENTRY [+] (SMOOTH APPEND)
         let color = sign === "+" ? "var(--success)" : "var(--danger)";
         let $newRecord = $(`
-            <div class="record" style="display:none">
+            <div class="entry" style="display:none">
                 <input type="text" value="${entryName}" readonly>
                 <input type="text" value="${sign}" readonly>
                 <input type="text" value="${entryAmount}" style="color:${color}" readonly>
@@ -280,16 +277,14 @@ $(document).on("click", ".record", function(){
         };
         parsed.entries.push(obj);
         lset(tourKey, JSON.stringify(parsed));
-
-        // window.location.href = "expences.html?title=" + tourKey;
         
         // SCROLL DOWN 
         $(".expenses-container").scrollTop($(".expenses-container")[0].scrollHeight);
 
         // ADD NEW ENTRY [-] (SMOOTH APPEND)
-    let color = sign === "+" ? "var(--success)" : "var(--danger)";
+        let color = sign === "+" ? "var(--success)" : "var(--danger)";
         let $newRecord = $(`
-            <div class="record" style="display:none">
+            <div class="entry" style="display:none">
                 <input type="text" value="${entryName}" readonly>
                 <input type="text" value="${sign}" style="color:${color}" readonly>
                 <input type="text" value="${entryAmount}" style="color:${color}" readonly>
@@ -315,7 +310,7 @@ $(document).on("click", ".record", function(){
     $("#equal").click(() => {
         var total = 0;
 
-        $(".expenses-container .total-hr, .expenses-container .record#totalRecord").remove();
+        $(".expenses-container .total-hr, .expenses-container .entry#totalRecord").remove();
 
         for (let i = 0; i < localStorage.length; i++) {
             let key = localStorage.key(i);
@@ -337,9 +332,9 @@ $(document).on("click", ".record", function(){
         let color = total < 0 ? "var(--danger)" : "var(--success)";
         let totalHtml = `
             <hr class="total-hr" style="display:none; border-color:${color};">
-            <div class="record" id="totalRecord" style="display:none">
+            <div class="entry" id="totalRecord" style="display:none">
                 <input type="text" id="recordName" value="Remaining" readonly style="${style}" >
-                <input type="text" id="recordSign" value="${sign}" readonly style="${style}">
+                <input type="text" id="recordSign" value="${sign}" readonly style="${style} color:${color}" >
                 <input type="text" id="recordValue" value="${Math.abs(parseInt(total))}" style="color:${color}" readonly style="${style}">
             </div>
         `;
@@ -373,57 +368,136 @@ $(document).on("click", ".record", function(){
     });
 
 
-// Back()
-$("#backbtn").click(function(){
-    $("#expenses").hide(200); 
-    $("#index").show(200);    
-    showExistingRecords();
-    countRecordExpense();
+    // Back()
+    $("#backbtn").click(function(){
+        $("#expenses").hide(200); 
+        $("#index").show(200);    
+        showExistingRecords();
+        countRecordExpense();
 
-});
-
-
-})  // Record On-Click ENDS HERE ! 
+    });
 
 
+})  // Record On-Click ENDS HERE ! ---------------
 
 
 
-// SETTINGS - SPA 
-// Show About Page
+
+// SETTINGS, ABOUT - SPA 
 $("#settingsBtn").click(function(){
-    $("#index").slideUp(200);     // hide with slide up
-    $("#settings").slideDown(200);   // show with slide down
+    $("#index").slideUp(200);    
+    $("#settings").slideDown(200);   
 });
 
-// Back to Index
+
 $("#backbtnSettings").click(function(){
-    $("#settings").slideUp(200);     // hide about
-    $("#index").slideDown(200);   // show index
+    $("#settings").slideUp(200);     
+    $("#index").slideDown(200);   
 });
 
 
-// Show About Page
 $("#aboutBtn").click(function(){
-    $("#index").slideUp(200);     // hide with slide up
-    $("#about").slideDown(200);   // show with slide down
+    $("#index").slideUp(200);     
+    $("#about").slideDown(200);  
 });
 
-// Back to Index
 $("#backbtnAbout").click(function(){
-    $("#about").slideUp(200);     // hide about
-    $("#index").slideDown(200);   // show index
+    $("#about").slideUp(200);     
+    $("#index").slideDown(200);   
 });
 
 
 
 
 
+function determineDepositExpense() {
+    let tourKey = $("#recordTitle").val();
+    let parsed = JSON.parse(localStorage.getItem(tourKey));
+
+    let deposit = 0;
+    let expense = 0;
+
+    parsed.entries.forEach(entry => {
+        let sign = entry.sign.trim();
+        let amount = parseFloat(entry.amount) || 0;
+
+        if (sign === "+") {
+            deposit += amount;
+        } 
+        else if (sign === "-") {
+            expense += amount;
+        }
+    });
+
+    let balance = deposit - expense;
+
+    // UI update
+    $("#totalDeposit").text(deposit);
+    $("#totalExpense").text(expense);
+}
+
+// UPDATE ENTRY COLORS BASED ON SIGN
+function updateEntryColors() {
+    $(".entry").each(function() {
+        let signInput = $(this).find("#recordSign");
+        let valueInput = $(this).find("#recordValue");
+
+        let sign = signInput.val().trim();
+
+        if(sign === "-") {
+            signInput.css("color", "var(--danger)");
+            valueInput.css("color", "var(--danger)");
+        } else {
+            signInput.css("color", "var(--success)");
+            valueInput.css("color", "var(--success)");
+        }
+    });
+}
 
 
+// EDIT A ENTRY 
+$(document).on("dblclick", ".entry input", function(){
+    let $input = $(this);
+    let oldValue = $input.val();
+
+    $input.removeAttr("readonly").focus();
+
+    $input.one("blur", function() {
+        $input.attr("readonly", true); 
+        let newValue = $input.val();
+
+        if(newValue !== oldValue){
+            // Get current record key (title)
+            let tourKey = $("#recordTitle").val();
+            let parsed = JSON.parse(localStorage.getItem(tourKey));
+
+            // Find index of this entry
+            let index = $input.closest(".entry").index(); 
+
+            // Detect which field is being edited
+            if($input.is("#recordName")){
+                parsed.entries[index].name = newValue;
+            }
+            else if($input.is("#recordSign")){
+                parsed.entries[index].sign = newValue;
+            }
+            else if($input.is("#recordValue")){
+                parsed.entries[index].amount = newValue;
+            }
 
 
+            // Save back to localStorage
+            localStorage.setItem(tourKey, JSON.stringify(parsed));
+            // determineDepositExpense();
 
+            console.log("Updated:", oldValue, "→", newValue);
+
+            determineDepositExpense();
+            updateEntryColors();
+
+        }
+    });
+});
 
 
 

@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TrackMint</title>
-    <!-- Tailwind CSS -->
-    <!-- <script src="res/js/tailwindcss.js"></script> -->
-
     <link rel="stylesheet" href="res/css/style.css">
 </head>
 <body>
@@ -105,8 +102,8 @@
         </section>
 
         <section class="expenses-container">
-            <!-- APPENDING -->
-            <!-- <div class="record">
+            <!-- APPENDING ENTRIES-->
+            <!-- <div class="entry">
                 <input type="text" id="recordName" value="${parsed.entries[j].name}" readonly>
                 <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_sign" id="recordSign" value="${parsed.entries[j].sign}" readonly>
                 <input type="text" style="${(parsed.entries[j].sign)=="-"?"color:var(--danger);":"color:var(--success);"}" name="record_value" id="recordValue" value="${parsed.entries[j].amount}" readonly>
@@ -137,7 +134,6 @@
 
         
     </section>
-
 
 
     <!-- SETTINGS - SPA -->
@@ -200,14 +196,14 @@
             
             <div class="setting" style="color: var(--danger); margin-bottom: 30px;">Clear All Data</div>
 
-            <div class="setting">Tutorial / Instructions</div>
             <div class="w-setting">
-                <a href="about.html" class="setting">About App</a>
+                <div class="setting">Tutorial / Instructions</div>
+                <!-- <a href="about.html" class="setting">About App</a> -->
                 <div class="setting">Share App</div>
             </div>
         </section>
 
-        <footer id="settings">
+        <footer class="settings-footer">
             <p>TrackMint</p>
             <p>v 1.0.1</p>
         </footer>
@@ -280,6 +276,4 @@
     <!-- jQuery -->
     <script src="res/js/jquery.js"></script>
     <script src="res/js/script.js"></script>
-    <script src="res/js/script2.js"></script>
-    <script src="res/js/test.js"></script>
 </html>
