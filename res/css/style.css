@@ -1,18 +1,24 @@
-/* spacing 8px */      
 :root {
     --bg: #3ca855;
-    /* --bg: #28a745; */
     --bg-grad : linear-gradient(360deg, rgb(110, 184, 110) 0%, rgba(66,166,88,1) 49%, rgba(60,168,85,1) 100%);
-
     --theme: #F2F9F2;
-
     --textB: #333333;
     --textW: #F2F9F2; 
-
     --success : rgb(30, 126, 52);
     --danger : rgb(230, 57, 70);
-
     --boxshadow : 0px 4px 4px rgba(51, 51, 51, 0.25);
+    --fontSize : 1rem;
+}
+
+:root.dark {
+    --bg: #1b2f1b;
+    --bg-grad: #1a331a;
+    --theme: #2c492d;
+    --textB: #e6f2e6;
+    --textW: #cfd8cf;
+    --success: #2ecc71;
+    --danger: #e74c3c;
+    --boxshadow: 0px 4px 8px rgba(0, 0, 0, 0.5);
 }
 
 
@@ -49,7 +55,7 @@ body, html{
     padding: 0;
     background: var(--bg-grad);
     background-repeat: no-repeat;
-    background-attachment: fixed; /* optional: fix gradient to viewport */
+    background-attachment: fixed; 
 }
 
 /*----------------------------- INDEX -------------------------- */
@@ -218,7 +224,7 @@ header h3{
     border-radius: 10px;
     color : var(--textB);
     /* min-height: 30px; */
-    font-size : 1rem;
+    /* font-size : var(--fontSize) !important; */
     padding : 10px 10px 10px 10px;
     font-family : fontM;
     text-decoration: none;
@@ -231,14 +237,13 @@ header h3{
     background-color : var(--success);
     border-radius: 10px;
     color : var(--textW);
-    font-size : 1rem;
     font-family : fontM;
     transition : 0.3s;
     border : 2px solid var(--text-B);
 }
 .existing-record-section ul li a p{
     font-family : fontM;
-    font-size : 1rem;
+    font-size : var(--fontSize);
 }
 .existing-record-section ul li a p:nth-child(1){
     width : 50%;
@@ -315,7 +320,7 @@ footer#landing p{
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    gap : 10px;
+    gap : 16px;
 }
 .bar div a{
     display: flex;
@@ -368,7 +373,7 @@ footer#landing p{
 }
 .entry input{
     font-family : fontM;
-    font-size : 1rem;
+    font-size : var(--fontSize);
     color : var(--textB);
     width : 50%;
     padding : 0px 5px;
@@ -620,6 +625,32 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
     margin-top : 20px;
     opacity: 50%;
 }
+#restoreFile{
+    display: none;
+}
+#restoreFile::file-selector-button , #restoreFile::-webkit-file-upload-button{
+    background-color : var(--theme);
+    border-radius: 10px;
+    font-size : 1rem;
+    font-family: fontM;
+    text-align: center;
+    color : var(--textB);
+    border: none;
+    cursor: pointer;
+    display: none;
+}
+#restoreBtn{
+    background-color : var(--theme);
+    border-radius: 10px;
+    font-size : 1rem;
+    font-family: fontM;
+    text-align: center;
+    color : var(--textB);
+    border: none;
+    cursor: pointer;
+    padding : 10px 20px;
+    width : 20%;
+}
 /*-------------------------- SETTINGS ENDS -------------------------- */
 
 
@@ -635,13 +666,13 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
    display: flex;
    justify-content: center;
    align-items: center;
-   gap : 10px;
+   gap : 20px;
 
 }
 .about-branding img{
-    width : 100px;
-    height : 100px;
-    border-radius: 50%;
+    width : 74px;
+    height : 74px;
+    /* border-radius: 50%; */
     /* margin : 0px auto; */
     display: block;
 }
@@ -671,6 +702,9 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
 .copyright{
     text-align: center;
     margin : 10px auto;
+    font-family : fontM;
+    font-size : 1rem;
+    color : var(--textB);
 }
 
 .about-container{
@@ -717,9 +751,12 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
 #about{
     display: none;
 }
+#tutorial{
+    display: none;
+}
 
 
-/*-------------------------- QUICK CALCULATOR -------------------------- */
+/*-------------------------- QUICK CALCULATOR STARTS -------------------------- */
 
 .quick-calc{
     background-color : var(--theme);
@@ -756,3 +793,38 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
     width : 40%;
     text-align: right;
 }
+/*-------------------------- QUICK CALCULATOR ENDS -------------------------- */
+
+
+
+/*-------------------------- TUTORIAL -------------------------- */
+.page {
+    /* padding: 20px; */
+    background: var(--bg);
+    color: var(--textB);
+    width : 90%;
+    margin : 0 auto;
+}
+.tutorial-step {
+    margin-bottom: 15px;
+    border-left: 4px solid var(--theme);
+    padding-left: 10px;
+}
+#closeTutorial {
+    margin-top: 20px;
+    padding: 8px 16px;
+    background: var(--bg);
+    color: var(--textW);
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.greetings {
+    margin: 20px;
+    font-family: fontSB;
+    font-size: 1.3rem;
+    color: var(--textW);
+    text-align: center;
+}
+

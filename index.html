@@ -9,7 +9,7 @@
 <body>
     <header>
         <img src="res/img/favicon.png" alt="logo">
-        <h3>TrackMint</h3>
+        <h3 class="appName"></h3>
     </header>
 
     <!-- SPA - index.html -->
@@ -18,7 +18,7 @@
         <section class="card-section">
             <div class="box1">
                 <p><span id="recordCount">0</span> Records</p>
-                <p><span id="expenseCount">0</span> <span id="currency">BDT</span></p>
+                <p><span id="expenseCount">0</span> <span class="currency"></span> Spent</p>
             </div>
             <a class="box2" id="aboutBtn">
                 <img src="res/img/settings.svg" alt="ico">
@@ -42,36 +42,13 @@
             <h3>Existing Records</h3>
             <ul id="recordList">
                 <!-- <li>
-                    <a href="expences.html">
-                        <p class="record-name">Ratargul Tour</p>
-                        <p class="record-price">30,000 BDT</p>
-                        <p class="record-price">></p>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="#">
-                        <p class="record-name">Electricity Bill</p>
-                        <p class="record-price">30,000 BDT</p>
-                        <p class="record-price">></p>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="#">
-                        <p class="record-name">Bajar</p>
-                        <p class="record-price">30,000 BDT</p>
-                        <p class="record-price">></p>
-                    </a>
-                </li>
-
-                <li>
-                    <a href="#">
-                        <p class="record-name">Barbeque Party at Rooftop</p>
-                        <p class="record-price">30,000 BDT</p>
-                        <p class="record-price">></p>
-                    </a>
-                </li> -->
+                        <a href="expences.html">
+                            <p class="record-name">Ratargul Tour</p>
+                            <p class="record-price">30,000 BDT</p>
+                            <p class="record-price">></p>
+                        </a>
+                    </li>
+                -->
             </ul>
         </section>
 
@@ -96,9 +73,9 @@
                 <input type="text" id="recordTitle" readonly>
             </div>
             <div>
+                <img src="res/img/calc.svg" alt="calculator" id="calculatorBtn">
                 <img src="res/img/copy.svg" alt="copy" id="copyBtn">
                 <img src="res/img/delete.svg" alt="delete" id="deleteRecord">
-                <img src="res/img/calc.svg" alt="calculator" id="calculatorBtn">
             </div>
         </section>
 
@@ -117,8 +94,8 @@
         </section>
 
         <section class="expense-summary">
-            <p>Deposit = <span id="totalDeposit">0</span></p>
-            <p>Expense = <span id="totalExpense">0</span></p>
+            <p>Deposit = <span id="totalDeposit">0</span> <span class="currency"></span></p>
+            <p>Expense = <span id="totalExpense">0</span> <span class="currency"></span></p>
         </section>
         
         <section class="input">
@@ -142,7 +119,7 @@
     </section>
 
 
-    <!-- SETTINGS - SPA -->
+    <!-- SETTINGS - SPA -------------------------------------------------------->
     <section id="settings">
 
         <!-- <header>
@@ -162,20 +139,23 @@
                 <label for="">Set Currency</label>
                 <select name="currency" id="currency">
                     <option value="...">...</option>
-                    <option value="BDT">BDT</option>
-                    <option value="BDT">INR</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="CAD">CAD</option>
+                    <option value="BDT">৳ BDT</option>
+                    <option value="INR">₹ INR</option>
+                    <option value="USD">$ USD</option>
+                    <option value="EUR">€ EUR</option>
+                    <option value="CAD">$ CAD</option>
+                    <option value="GBP">£ GBP</option>
+                    <option value="JPY">¥ JPY</option>
+                    <!-- <option value="...">...</option> -->
                 </select>
             </div>
 
             <div class="setting">
                 <p>Theme</p>
                 <div>
-                    <input type="radio" name="theme" id="light">
+                    <input type="radio" name="theme" id="light" value="light">
                     <label for="light">Light</label>
-                    <input type="radio" name="theme" id="dark">
+                    <input type="radio" name="theme" id="dark" value="dark">
                     <label for="dark">Dark</label>
                 </div>
             </div>
@@ -190,27 +170,37 @@
                 </div>
             </div>
             
-            <div class="setting" style="margin-bottom: 30px;">Set an App Lock</div>
+            <div class="setting" style="margin-bottom: 20px;">Set an App Lock</div>
             
             
             <div class="w-setting">
-                <div class="setting">Backup</div>
-                <div class="setting">Restore</div>
+                <div class="setting" id="backupBtn">Backup</div>
+                <div class="setting" id="restoreSlide">Restore</div>
             </div>
-            <div class="setting">Refresh App</div>
+
+            <div class="w-setting" style="margin-bottom: 20px;">
+                <input type="file" class="setting" id="restoreFile" accept=".json" />
+                <button id="restoreBtn" style="display:none;">></button>
+            </div>
+
+
+
+
+            <div class="w-setting" style="margin-bottom: 30px;">
+                <div class="setting" id="refreshApp">Refresh App</div>
+                <div class="setting" id="clearAllData" style="color: var(--danger);">Clear All Data</div>
+            </div>
 
             
-            <div class="setting" style="color: var(--danger); margin-bottom: 30px;">Clear All Data</div>
 
             <div class="w-setting">
-                <div class="setting">Tutorial / Instructions</div>
-                <!-- <a href="about.html" class="setting">About App</a> -->
-                <div class="setting">Share App</div>
+                <div class="setting" id="tutorialBtn">Tutorial / Instructions</div>
+                <div class="setting aboutApp">About App</div>
             </div>
         </section>
 
         <footer class="settings-footer">
-            <p>TrackMint</p>
+            <p class="appName"></p>
             <p>v 1.0.1</p>
         </footer>
 
@@ -219,10 +209,10 @@
     </section>
 
 
-    <!-- ABOUT - SPA -->
+    <!-- ABOUT - SPA ------------------------------------------------------>
      <section id="about">
 
-        <section class="bar" style="margin-bottom: 30px;">
+        <section class="bar" style="margin-bottom: 20px;">
             <div>
                 <a id="backbtnAbout"><img src="res/img/back.svg" alt="back"></a>
                 <p>About App</p>
@@ -232,48 +222,145 @@
         <section class="about-branding">
             <img src="res/img/favicon.png" alt="logo">
             <div>
-                <h3>TrackMint</h3>
+                <h3 class="appName"></h3>
                 <p>Your Expense, Your Control</p>
             </div>
         </section>
 
         <section class="about-info">
-            <p>Version : 1.0.1 (First Release)</p>     
+            <p>Version : <span class="appVer"></span></p>     
             <p>What's New : </p>        
-            <ul>
-                <li>Shareable List</li>
-                <li>Offline Support</li>
-                <li>Enhanced UI</li>
-                <li>Backup & Restore</li>
+            <ul class="whatsNewUl">
+
             </ul>
-            <p class="copyright"> &copy; 2025 TrackMint. All Rights Reserved</p>
+
         </section>
 
         <div class="about-container">
             
-            <a href="https://github.com/muhib68442/TrackMint" class="about">
+            <a class="about appPage">
                 <img src="res/img/github.svg" alt="github">
                 <p>Visit App Site</p>
             </a>
             
-            <a href="https://muhib68442.github.io/Portfolio" class="about">
+            <a href="" class="about developer">
                 <img src="res/img/developer.svg" alt="developer">
                 <p>Visit Developer Portfolio</p>
             </a>
     
-            <a href="mailto:muhib2929@gmail.com" class="about">
+            <a href="" class="about report">
                 <img src="res/img/report.svg" alt="report/feedback">
                 <p>Report or Feedback</p>
             </a>
 
-            <button><img src="res/img/share.svg" alt="share">Share app with Friends</button>
+            <button class="shareApp"><img src="res/img/share.svg" alt="share" >Share app with Friends</button>
             
+            <p class="copyright"> &copy; <script>document.write(new Date().getFullYear())</script> <span class="appName"></span>. All Rights Reserved</p>
 
         </div>
 
+    </section>
 
 
-        
+
+    <!-- TUTORIAL PAGE - SPA ------------------------------->
+    <section id="tutorial">
+        <section class="bar" style="margin-bottom: 20px;">
+            <div>
+                <a id="backbtnTutorial"><img src="res/img/back.svg" alt="back"></a>
+                <p>Tutorial / Instructions</p>
+            </div>
+        </section>
+
+        <div class="greetings">
+            <h1>Welcome to <span class="appName"></span></h1>
+            <p>Your Expense, Your Control</p>
+            <br>
+            <p>Learn how to use <span class="appName"></span> easy steps.</p>
+        </div>
+
+        <div class="page">
+
+            <div class="tutorial-step">
+                <h3>Add a record</h3>
+                <p>Click on the Record Label or "Add Record" to create a new expense record.</p>
+                <p>Click on a record to open its details and view its entries.</p>
+                <section class="add-record-section" style="margin:0;">
+                    <h3>Add Record</h3>
+                    <div>
+                        <input type="text" name="" id="" placeholder="Record Label">
+                        <button id="">+</button>
+                    </div>
+                </section>
+            </div>
+            
+            <div class="tutorial-step">
+                <h3>Write Entries</h3>
+                <p>Enter an expense label to identify it and write the amount in the amount field.</p>
+                <li>If the amount is a Deposit, click on + button to add as a Deposit.</li>
+                <li>If the amount is an Expense, click on - button to add as an Expense.</li>
+                <li>To know the remaining balance, press the = button.</li>
+                <section class="input">
+                    <div>
+                        <input type="radio" checked  value="+"> 
+                        <label for="radio+">+</label>
+                        <button id="equal">=</button>
+                        <input type="radio"  value="-">
+                        <label for="radio-">-</label>
+                    </div>
+
+                    <div class="add-record-input">
+                        <input type="text" placeholder="Record Label">
+                        <input type="number" placeholder="Amount">
+                    </div>
+
+                </section>
+            </div>
+
+            <div class="tutorial-step">
+                <h3>Edit</h3>
+                <li>Edit Record Name : Double click on the title to edit the Record Title</li>
+                <li>Edit Entry Info : Double-click any entry field to edit its label, sign, or amount.</li>
+                <li>Delete Record : Click on the delete button to remove a record if needed.</li>
+                <img src="res/img/demo_edit.png" style="width : 80%; display:block; margin:10px auto;" alt="demo_edit">
+            </div>
+
+            <div class="tutorial-step">
+                <h3>Backup & Restore</h3>
+                <p>Backup Your Data:</p>
+                <li>Click on the "Backup" button in settings.</li>
+                <li>All your records will be saved automatically as a "trackmint_backup_YYYY-MM-DD.json" file.</li>
+                <li>The downloaded file can be stored safely on your device.</li>
+
+                <p>Restore Your Data:</p>
+                <li>Click on the "Restore" button in settings.</li>
+                <li>Select the backup trackmint_backup.... .json file from your device.</li>
+                <li>Press ">" button to import all your records back into the app.</li>
+                <li>All previous records will be replaced with the restored data.</li>
+            
+                <div class="w-setting" style="margin: 10px 0px;">
+                    <div class="setting" id="">Backup</div>
+                    <div class="setting" id="">Restore</div>
+                </div>
+
+                <div class="w-setting" >
+                    <input type="file" class="setting" id="" accept=".json" />
+                    <button id="restoreBtn">></button>
+                </div>
+            </div>
+
+
+            <div class="tutorial-step">
+                <h3>Extra Features</h3>
+                <p>Mini Calculator: Enter an amount in the input field to calculate, then click the result to copy it to your amount field.</p>
+                <section class="quick-calc" style="display : flex">
+                    <input type="text" id="" placeholder="Enter Numbers" value="500-120-30+50..." readonly>
+                    <p id="">= 400</p>
+                </section>
+                <p>Share Record: Click the copy button to copy a record to the clipboard and share it.</p>
+            </div>
+        </div>
+
     </section>
 
 

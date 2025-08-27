@@ -1,50 +1,16 @@
-record1
 {
-    "title" : "Ratargul Tour",
-    "entries" : [
-        {
-            "id" : "1",
-            "name" : "Muhib",
-            "sign" : "+",
-            "amount" : 100
-        },
-        {
-            "id" : "2",
-            "name" : "Rickshaw Vara",
-            "sign" : "-",
-            "amount" : 20
-        },
-        {
-            "id" : "3",
-            "name" : "Breakfast",
-            "sign" : "-",
-            "amount" : 30
-        }
+    "appName" : "TrackMint",
+    "version" : "1.0.3 (Stable)",
+    "author" : "Md. Muhibbur Rahman",
+    "email" : "muhib2929@gmail",
+    "github" : "https://github.com/muhib68442",
+    "portfolio" : "https://muhib68442.github.io/Portfolio",
+    "appPage" : "trackmint.netlify.app",
+    "whatsNew" : [
+        "Shareable List",
+        "Mini Calculatopr",
+        "App Lock",
+        "Backup & Restore",
+        "Enhanced UI"
     ]
 }
-
-record2
-{
-    "title" : "Thailand Tour",
-    "entries" : [
-        {
-            "id" : "1",
-            "name" : "Muhib",
-            "sign" : "+",
-            "amount" : 100
-        },
-        {
-            "id" : "2",
-            "name" : "Rickshaw Vara",
-            "sign" : "-",
-            "amount" : 20
-        },
-        {
-            "id" : "3",
-            "name" : "Breakfast",
-            "sign" : "-",
-            "amount" : 30
-        }
-    ]
-}
-
