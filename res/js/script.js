@@ -501,6 +501,80 @@ $(document).on("dblclick", ".entry input", function(){
 
 
 
+// QUICK CALCULATOR 
+$("#calculatorBtn").click(function(){
+    $(".quick-calc").toggle(200).css("display", "flex");
+
+    if($(".quick-calc").is(":visible")){
+        $("#calcInput").focus();
+    }
+})
+$("#calcOutput").click(function(){
+    $("#entryAmount").val(  $("#calcOutput").text().replace("= ", "")  );
+})
+$(".quick-calc").keyup(function(){
+    let currentValue = $("#calcInput").val().trim();
+    if($("#calcInput").val() === "") {
+        $("#calcOutput").text("= 00");
+        return;
+    }
+
+    try{
+        let sum = eval(currentValue);
+        console.log(sum);
+        $("#calcOutput").text(`= ${sum}`);
+    }catch{
+        $("#calcOutput").text("= NaN");
+
+    }
+
+    // console.log(sum);
+});
+
+
+
+// COPY FEATURE 
+$("#copyBtn").click(function() {
+    let textToCopy = "";
+    let totalDeposit = 0;
+    let totalExpense = 0;
+
+    // LOOP THE ENTRIES
+    $(".expenses-container .entry").each(function() {
+        let name   = $(this).find('input[id="recordName"]').val();
+        let sign   = $(this).find('input[name="record_sign"]').val();
+        let amount = parseFloat($(this).find('input[name="record_value"]').val());
+
+        let formattedName = name.padEnd(20, " ");
+        textToCopy += `${formattedName}${sign}${amount}\n`;
+
+        // DETERMINE TOTAL DEPOSIT AND EXPENSE
+        if(sign === "+") {
+            totalDeposit += amount;
+        } else {
+            totalExpense += amount;
+        }
+    });
+
+    // CALCULATE REMAINING
+    let remaining = totalDeposit - totalExpense;
+
+    // SUMMARY
+    textToCopy += "-".repeat(25) + "\n";
+    textToCopy += "Remaining".padEnd(20, " ") + "= " + remaining + "\n";
+    textToCopy += "Total Deposit".padEnd(20, " ") + "= " + totalDeposit + "\n";
+    textToCopy += "Total Expense".padEnd(20, " ") + "= " + totalExpense + "\n";
+
+    // COPY TO CLIPBOARD
+    navigator.clipboard.writeText(textToCopy)
+        .then(() => {
+            alert("Copied to clipboard ✅");
+        })
+        .catch(err => {
+            console.error("Copy failed:", err);
+        });
+});
+
 
 
 

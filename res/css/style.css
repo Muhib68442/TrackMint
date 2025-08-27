@@ -2,6 +2,8 @@
 :root {
     --bg: #3ca855;
     /* --bg: #28a745; */
+    --bg-grad : linear-gradient(360deg, rgb(110, 184, 110) 0%, rgba(66,166,88,1) 49%, rgba(60,168,85,1) 100%);
+
     --theme: #F2F9F2;
 
     --textB: #333333;
@@ -35,11 +37,20 @@
   font-style: normal;
 }
 
-body{
-    background-color: var(--bg);
-    /* font-family: 'Poppins', sans-serif; */
-}
+/* body{
+    background: linear-gradient(180deg,rgba(125, 219, 125, 1) 0%, rgba(66, 166, 88, 1) 49%, rgba(60, 168, 85, 1) 100%);
+    font-family: 'Poppins', sans-serif;
+} */
 
+body, html{
+    font-family: 'Poppins', sans-serif;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--bg-grad);
+    background-repeat: no-repeat;
+    background-attachment: fixed; /* optional: fix gradient to viewport */
+}
 
 /*----------------------------- INDEX -------------------------- */
 
@@ -87,6 +98,13 @@ header h3{
     justify-content: space-evenly;
     align-items: center;
     flex-direction: column;
+    transition : 0.2s;
+}
+.box2:hover, .box3:hover{
+    background-color : var(--success);
+    transition : 0.2s;
+    color : var(--textW);
+
 }
 .card-section a img{
     width: 32px;
@@ -429,7 +447,7 @@ footer#landing p{
     left : 50%;
     /* transform: translateX(-50%); */
 
-    background-color : var(--bg);
+    /* background-color : var(--bg); */
     padding : 20px 20px;
     border-radius: 10px;
     /* box-shadow: var(--boxshadow); */
@@ -540,7 +558,7 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
 
 /*-------------------------- SETTINGS STARTS -------------------------- */
 .settings-section{
-    background-color: var(--bg);
+    /* background-color: var(--bg); */
     padding : 20px 20px;
     border-radius: 10px;
     width : 100%;
@@ -702,3 +720,39 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
 
 
 /*-------------------------- QUICK CALCULATOR -------------------------- */
+
+.quick-calc{
+    background-color : var(--theme);
+    border-radius: 10px;
+    padding : 10px 10px;
+    width : 90%;
+    margin : 20px auto;
+    box-shadow: var(--boxshadow);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap : 10px;
+
+    display : none;
+}
+.quick-calc input{
+    background-color : transparent;
+    border-radius: 16px;
+    /* min-height: 30px; */
+    padding : 2px 10px;
+    min-width : 50%;
+    font-size : 1rem;
+    font-family: fontM;
+    text-align: center;
+    color : var(--textB);
+    text-align: left;
+    border: 2px solid transparent;
+}   
+.quick-calc p{
+    font-family : fontSB;
+    font-size : 1rem;
+    color : var(--textB);
+    width : 40%;
+    text-align: right;
+}
