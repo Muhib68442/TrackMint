@@ -627,31 +627,33 @@ $("#copyBtn").click(function() {
     let totalDeposit = 0;
     let totalExpense = 0;
 
-    // LOOP THE ENTRIES
-    $(".expenses-container .entry").each(function() {
-        let name   = $(this).find('input[id="recordName"]').val();
-        let sign   = $(this).find('input[name="record_sign"]').val();
-        let amount = parseFloat($(this).find('input[name="record_value"]').val());
+        // LOOP THE ENTRIES
+        $(".expenses-container .entry").each(function() {
+            let name   = $(this).find('input[id="recordName"]').val() || "Unknown";
+            let sign   = $(this).find('input[name="record_sign"]').val() || "+";
+            let amount = parseFloat($(this).find('input[name="record_value"]').val()) || 0;
 
-        let formattedName = name.padEnd(20, " ");
-        textToCopy += `${formattedName}${sign} ${amount}\n`;
+            let formattedName = name.padEnd(20, " ");
+            textToCopy += `${formattedName}${sign} ${amount}\n`;
 
-        // DETERMINE TOTAL DEPOSIT AND EXPENSE
-        if(sign === "+") {
-            totalDeposit += amount;
-        } else {
-            totalExpense += amount;
-        }
-    });
+            if(sign === "+") {
+                totalDeposit += amount;
+            } else {
+                totalExpense += amount;
+            }
+            console.log(name, sign, amount);
+        });
 
     // CALCULATE REMAINING
-    let remaining = totalDeposit - totalExpense;
+    let remaining = (totalDeposit - totalExpense).toFixed(2);
+    let totalDepositFixed = totalDeposit.toFixed(2);
+    let totalExpenseFixed = totalExpense.toFixed(2);
 
     // SUMMARY
     textToCopy += "-".repeat(25) + "\n";
     textToCopy += "Remaining".padEnd(20, " ") + "= " + remaining +" "+ currencySymbol[settings[0].currency]+" \n";
-    textToCopy += "Total Deposit".padEnd(20, " ") + "= " + totalDeposit +" "+ currencySymbol[settings[0].currency]+ "\n";
-    textToCopy += "Total Expense".padEnd(20, " ") + "= " + totalExpense +" "+ currencySymbol[settings[0].currency]+ "\n";
+    textToCopy += "Total Deposit".padEnd(20, " ") + "= " + totalDepositFixed +" "+ currencySymbol[settings[0].currency]+ "\n";
+    textToCopy += "Total Expense".padEnd(20, " ") + "= " + totalExpenseFixed +" "+ currencySymbol[settings[0].currency]+ "\n";
 
     // COPY TO CLIPBOARD
     navigator.clipboard.writeText(textToCopy)
@@ -695,7 +697,7 @@ $("input[name='theme']").each(function() {
 // SHARE APP
 $(".shareApp").click(function(){
 
-    let shareText = `💼 ${appData.appName} – Your Expense, Your Control!
+    let shareText = `✨ ${appData.appName} – Your Expense, Your Control!
 🚀 Try it now: ${appData.appPage}  
 📊 Track, Manage & Save smarter!`;
     navigator.clipboard.writeText(shareText)
@@ -764,7 +766,7 @@ $("#restoreBtn").on("click", function () {
     reader.onload = e => {
         try {
             let data = JSON.parse(e.target.result);
-            localStorage.clear();
+            // localStorage.clear();
             $.each(data, (k, v) => localStorage.setItem(k, v));
             alert("Restore successful!");
             window.location.href = "index.html";
@@ -856,6 +858,12 @@ $("#howToUse").click(function(){
 // GO TO DASHBOARD
 $("#goToDashboard").click(function(){
     $("#tutorial").slideUp(200);
+    $("#index").slideDown(200);
+})
+
+// BACKBTNTPAGE
+$("#backBtnTpage").click(function(){
+    $(".tpage").slideUp(200);
     $("#index").slideDown(200);
 })
 
