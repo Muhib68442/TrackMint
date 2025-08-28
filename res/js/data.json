@@ -1,16 +1,1 @@
-{
-    "appName" : "TrackMint",
-    "version" : "1.0.3 (Stable)",
-    "author" : "Md. Muhibbur Rahman",
-    "email" : "muhib2929@gmail",
-    "github" : "https://github.com/muhib68442",
-    "portfolio" : "https://muhib68442.github.io/Portfolio",
-    "appPage" : "trackmint.netlify.app",
-    "whatsNew" : [
-        "Shareable List",
-        "Mini Calculatopr",
-        "App Lock",
-        "Backup & Restore",
-        "Enhanced UI"
-    ]
-}
+

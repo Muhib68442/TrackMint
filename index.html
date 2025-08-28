@@ -265,6 +265,24 @@
 
     <!-- TUTORIAL PAGE - SPA ------------------------------->
     <section id="tutorial">
+        
+
+        <div class="greetings">
+            <h1>Welcome to <span class="appName"></span></h1>
+            <p>Your Expense, Your Control</p>
+
+            
+            <button id="howToUse">1. Get Started <span>></span></button>
+            <button id="setupApp">2 .Setup App <span>></span></button>
+            <button id="goToDashboard">3. Go to Dashboard <span>></span></button>
+
+            <!-- <p>Learn how to use <span class="appName"></span> easy steps.</p> -->
+        </div>
+
+        
+    </section>
+    <div class="tpage">
+
         <section class="bar" style="margin-bottom: 20px;">
             <div>
                 <a id="backbtnTutorial"><img src="res/img/back.svg" alt="back"></a>
@@ -272,96 +290,88 @@
             </div>
         </section>
 
-        <div class="greetings">
-            <h1>Welcome to <span class="appName"></span></h1>
-            <p>Your Expense, Your Control</p>
-            <br>
-            <p>Learn how to use <span class="appName"></span> easy steps.</p>
+        <div class="tutorial-step">
+            <h3>Add a record</h3>
+            <p>Click on the Record Label or "Add Record" to create a new expense record.</p>
+            <p>Click on a record to open its details and view its entries.</p>
+            <section class="add-record-section" style="margin:0;">
+                <h3>Add Record</h3>
+                <div>
+                    <input type="text" name="" id="" placeholder="Record Label">
+                    <button id="">+</button>
+                </div>
+            </section>
+        </div>
+        
+        <div class="tutorial-step">
+            <h3>Write Entries</h3>
+            <p>Enter an expense label to identify it and write the amount in the amount field.</p>
+            <li>If the amount is a Deposit, click on + button to add as a Deposit.</li>
+            <li>If the amount is an Expense, click on - button to add as an Expense.</li>
+            <li>To know the remaining balance, press the = button.</li>
+            <section class="input" style="position : relative; top : 0; left : 0; transform: translate(0,0);">
+                <div>
+                    <input type="radio" checked  value="+"> 
+                    <label for="radio+">+</label>
+                    <button id="equal">=</button>
+                    <input type="radio"  value="-">
+                    <label for="radio-">-</label>
+                </div>
+
+                <div class="add-record-input">
+                    <input type="text" placeholder="Record Label">
+                    <input type="number" placeholder="Amount">
+                </div>
+
+            </section>
         </div>
 
-        <div class="page">
+        <div class="tutorial-step">
+            <h3>Edit</h3>
+            <li>Edit Record Name : Double click on the title to edit the Record Title</li>
+            <li>Edit Entry Info : Double-click any entry field to edit its label, sign, or amount.</li>
+            <li>Delete Record : Click on the delete button to remove a record if needed.</li>
+            <img src="res/img/demo_edit.png" style="width : 80%; display:block; margin:10px auto;" alt="demo_edit">
+        </div>
 
-            <div class="tutorial-step">
-                <h3>Add a record</h3>
-                <p>Click on the Record Label or "Add Record" to create a new expense record.</p>
-                <p>Click on a record to open its details and view its entries.</p>
-                <section class="add-record-section" style="margin:0;">
-                    <h3>Add Record</h3>
-                    <div>
-                        <input type="text" name="" id="" placeholder="Record Label">
-                        <button id="">+</button>
-                    </div>
-                </section>
-            </div>
-            
-            <div class="tutorial-step">
-                <h3>Write Entries</h3>
-                <p>Enter an expense label to identify it and write the amount in the amount field.</p>
-                <li>If the amount is a Deposit, click on + button to add as a Deposit.</li>
-                <li>If the amount is an Expense, click on - button to add as an Expense.</li>
-                <li>To know the remaining balance, press the = button.</li>
-                <section class="input">
-                    <div>
-                        <input type="radio" checked  value="+"> 
-                        <label for="radio+">+</label>
-                        <button id="equal">=</button>
-                        <input type="radio"  value="-">
-                        <label for="radio-">-</label>
-                    </div>
+        <div class="tutorial-step">
+            <h3>Backup & Restore</h3>
+            <p>Backup Your Data:</p>
+            <li>Click on the "Backup" button in settings.</li>
+            <li>All your records will be saved automatically as a "trackmint_backup_YYYY-MM-DD.json" file.</li>
+            <li>The downloaded file can be stored safely on your device.</li>
 
-                    <div class="add-record-input">
-                        <input type="text" placeholder="Record Label">
-                        <input type="number" placeholder="Amount">
-                    </div>
-
-                </section>
+            <p>Restore Your Data:</p>
+            <li>Click on the "Restore" button in settings.</li>
+            <li>Select the backup trackmint_backup.... .json file from your device.</li>
+            <li>Press ">" button to import all your records back into the app.</li>
+            <li>All previous records will be replaced with the restored data.</li>
+        
+            <div class="w-setting" style="margin: 10px 0px;">
+                <div class="setting" id="">Backup</div>
+                <div class="setting" id="">Restore</div>
             </div>
 
-            <div class="tutorial-step">
-                <h3>Edit</h3>
-                <li>Edit Record Name : Double click on the title to edit the Record Title</li>
-                <li>Edit Entry Info : Double-click any entry field to edit its label, sign, or amount.</li>
-                <li>Delete Record : Click on the delete button to remove a record if needed.</li>
-                <img src="res/img/demo_edit.png" style="width : 80%; display:block; margin:10px auto;" alt="demo_edit">
-            </div>
-
-            <div class="tutorial-step">
-                <h3>Backup & Restore</h3>
-                <p>Backup Your Data:</p>
-                <li>Click on the "Backup" button in settings.</li>
-                <li>All your records will be saved automatically as a "trackmint_backup_YYYY-MM-DD.json" file.</li>
-                <li>The downloaded file can be stored safely on your device.</li>
-
-                <p>Restore Your Data:</p>
-                <li>Click on the "Restore" button in settings.</li>
-                <li>Select the backup trackmint_backup.... .json file from your device.</li>
-                <li>Press ">" button to import all your records back into the app.</li>
-                <li>All previous records will be replaced with the restored data.</li>
-            
-                <div class="w-setting" style="margin: 10px 0px;">
-                    <div class="setting" id="">Backup</div>
-                    <div class="setting" id="">Restore</div>
-                </div>
-
-                <div class="w-setting" >
-                    <input type="file" class="setting" id="" accept=".json" />
-                    <button id="restoreBtn">></button>
-                </div>
-            </div>
-
-
-            <div class="tutorial-step">
-                <h3>Extra Features</h3>
-                <p>Mini Calculator: Enter an amount in the input field to calculate, then click the result to copy it to your amount field.</p>
-                <section class="quick-calc" style="display : flex">
-                    <input type="text" id="" placeholder="Enter Numbers" value="500-120-30+50..." readonly>
-                    <p id="">= 400</p>
-                </section>
-                <p>Share Record: Click the copy button to copy a record to the clipboard and share it.</p>
+            <div class="w-setting" >
+                <input type="file" class="setting" id="" accept=".json" />
+                <button id="restoreBtn">></button>
             </div>
         </div>
 
-    </section>
+
+        <div class="tutorial-step">
+            <h3>Extra Features</h3>
+            <p>Mini Calculator: Enter an amount in the input field to calculate, then click the result to copy it to your amount field.</p>
+            <section class="quick-calc" style="display : flex">
+                <input type="text" id="" placeholder="Enter Numbers" value="500-120-30+50..." readonly>
+                <p id="">= 400</p>
+            </section>
+            <p>Share Record: Click the copy button to copy a record to the clipboard and share it.</p>
+        </div>
+
+        <button id="setupApp2">2 .Setup App <span>></span></button>
+        <br>
+    </div>
 
 
     

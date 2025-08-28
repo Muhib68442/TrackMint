@@ -1,43 +1,105 @@
 // MAIN JS FILE 
-
-
-// DECALRE ALIAS FUNCTIONS 
-function lset(key, value){
-    localStorage.setItem(key, value);
-}
-function lget(key){
-    return localStorage.getItem(key);
-}
-
-// console.log("script.js Loaded");
 $(document).ready(function () {
-  // jQuery STARTS--------------------------------------------
-
-
+  // jQuery STARTS----------------------------------------------------------------------------------------------------------------
+    
 
 // FETCH APPDATA 
-var appData = "";
-fetch("/res/js/data.json")
-    .then(response => response.json())
-    .then(data => {
-        appData = data;
-        console.log(appData);       
-        $(".appName").text(appData.appName)
-        $(".appVer").text(appData.version)
+var appData = {
+    "appName" : "TrackMint",
+    "version" : "1.0.3 (Stable)",
+    "author" : "Md. Muhibbur Rahman",
+    "email" : "muhib2929@gmail",
+    "github" : "https://github.com/muhib68442",
+    "portfolio" : "https://muhib68442.github.io/Portfolio",
+    "appPage" : "trackmint.netlify.app",
+    "whatsNew" : [
+        "Shareable List",
+        "Mini Calculatopr",
+        "App Lock",
+        "Backup & Restore",
+        "Enhanced UI"
+    ]
+};
 
-        // SHOW WHATS NEW 
-        for (let i = 0; i < appData.whatsNew.length; i++) {
-            $(".whatsNewUl").append(`
-                <li>${appData.whatsNew[i]}</li>
-            `)
-        }
+// DOM MANIPULATION
+$(".appName").text(appData.appName);
+$(".appVer").text(appData.version);
+$(".appPage").attr("href", appData.appPage);
+$(".developer").attr("href", appData.portfolio);
+$(".report").attr("href", "mailto:"+appData.email);
 
-        $(".appPage").attr("href", appData.appPage);
-        $(".developer").attr("href", appData.portfolio);
-        $(".report").attr("href", "mailto:"+appData.email);
-    })
-    .catch(err => console.error("Failed to load JSON:", err));
+// SHOW WHATS NEW 
+for (let i = 0; i < appData.whatsNew.length; i++) {
+    $(".whatsNewUl").append(`
+        <li>${appData.whatsNew[i]}</li>
+    `)
+}
 
+
+
+
+// INITIAL SETTINGS
+function initialSettings(){
+    if (!localStorage.getItem("settings")) {
+        let settings = [{
+            currency: "BDT",
+            theme: "light",
+            fontSize: "medium",
+            isFirstTime : "true",
+            appLock: "0000" 
+        }];
+        localStorage.setItem("settings", JSON.stringify(settings));
+        console.log("Settings saved!");
+    } else {
+        console.log("Settings already exist.");
+    }
+}
+initialSettings();
+
+let settings = JSON.parse(localStorage.getItem("settings"));
+
+
+// CURRENCY ----------------------
+let currencySymbol = {
+    "BDT" : "৳",
+    "USD" : "$",
+    "EUR" : "€",
+    "INR" : "₹",
+    "GBP" : "£",
+    "JPY" : "¥",
+    "Others" : ""
+}
+let currencyData = JSON.parse(localStorage.getItem("settings"));
+let currencyOption = currencyData[0].currency; 
+// APPLY CURRENCY (CSS)
+if (currencyOption === "BDT") {
+    document.documentElement.style.setProperty("--currency", "৳");
+} else if (currencyOption === "USD") {
+    document.documentElement.style.setProperty("--currency", "$");
+} else if (currencyOption === "EUR") {
+    document.documentElement.style.setProperty("--currency", "€");
+} else if (currencyOption === "INR") {
+    document.documentElement.style.setProperty("--currency", "₹");
+} else if (currencyOption === "GBP") {
+    document.documentElement.style.setProperty("--currency", "£");
+} else if (currencyOption === "JPY") {
+    document.documentElement.style.setProperty("--currency", "¥");
+}
+// CHANGE THE VALUE
+$("select[name='currency']").on("change", function() {
+    let currency = $(this).val();
+    currencyData[0].currency = currency;
+    localStorage.setItem("settings", JSON.stringify(currencyData));
+    window.location.href = "index.html";
+});
+// SHOW THE SELECTED VALUE
+$("select[name='currency']").val(currencyData[0].currency);
+$(".currency").text(currencySymbol[currencyData[0].currency]);
+$(".record-amount").each(function() {
+    let currentText = $(this).text();  
+    let symbol = currencySymbol[currencyData[0].currency];
+    $(this).text(currentText+" "+symbol); 
+});
 
 
 
@@ -62,7 +124,7 @@ function showExistingRecords(){
             <li id="record" class="record">
                 <a> 
                     <p class="record-name">${key}</p>
-                    <p class="record-amount">= ${totalDeposit}</p>
+                    <p class="record-amount">= ${totalDeposit} ${currencySymbol[settings[0].currency]}</p>
                     <p class="price">></p>
                 </a>
             </li>
@@ -82,7 +144,7 @@ $("#addRecord").click(function () {
             title: recordName,
             entries: [],
         };
-        lset(recordName, JSON.stringify(obj));
+        localStorage.setItem(recordName, JSON.stringify(obj));
     }else{
         alert("Please enter a record name!");
         return;
@@ -123,7 +185,7 @@ $("#addRecord").click(function () {
 function countRecordExpense(){
     let totalRecords = 0;
     let totalExpense = 0;
-    for (let i = 0; i < localStorage.length-1; i++) {
+    for (let i = 0; i < localStorage.length; i++) {
         let key = localStorage.key(i);
         let parsed = JSON.parse(localStorage.getItem(key));
         totalRecords++;
@@ -133,18 +195,16 @@ function countRecordExpense(){
             }
         }
     }
-    $("#recordCount").text(totalRecords);
+    $("#recordCount").text(totalRecords-1);
     $("#expenseCount").text(totalExpense);
 }
 countRecordExpense();
 
 
 
-
 var title = '';
 $(document).on("click", ".record", function(){
 
-// $(".record").click(function(){
     title = $(this).find("p:first").text();
 
     $("#index").hide(200);
@@ -156,7 +216,9 @@ $(document).on("click", ".record", function(){
 
     // SHOW EXPENSES 
     $(".expenses-container").empty();
-
+    $("#totalDeposit").empty(); // empty before showing
+    $("#totalExpense").empty();
+    
     for (let i = 0; i < localStorage.length; i++) {
         let key = localStorage.key(i);
         let parsed = JSON.parse(localStorage.getItem(key));
@@ -178,22 +240,25 @@ $(document).on("click", ".record", function(){
                 `);
 
                 // DETERMINE DEPOSIT AND EXPENSE 
-                function determineDepositExpense(){
+                function determineDepositExpense() {
                     let deposit = 0;
                     let expense = 0;
+                    $("#totalDeposit").empty();
+                    $("#totalExpense").empty();
+
                     for (let k = 0; k < parsed.entries.length; k++) {
+                        let amount = parseFloat(parsed.entries[k].amount) || 0; // parse as float
                         if (parsed.entries[k].sign == "+") {
-                            deposit += parseInt(parsed.entries[k].amount);
+                            deposit += amount;
                         } else {
-                            expense += parseInt(parsed.entries[k].amount);
+                            expense += amount;
                         }
                     }
-                    $("#totalDeposit").text(deposit);
-                    $("#totalExpense").text(expense);
+                    // UI update with integer/float formatting
+                    $("#totalDeposit").text(formatNumber(deposit));
+                    $("#totalExpense").text(formatNumber(expense));
                 }
                 determineDepositExpense();
-
-               
             }
         }
     }// show expenses ends
@@ -236,7 +301,6 @@ $(document).on("click", ".record", function(){
     });
   
 
-
     // ADD ENTRY IF PLUS [+]
     $("#plus").click(() => {
         if($("#entryName").val() == "" || $("#entryAmount").val() == "") return;
@@ -256,7 +320,7 @@ $(document).on("click", ".record", function(){
 
         // localStorage update
         parsed.entries.push(obj);
-        lset(tourKey, JSON.stringify(parsed));
+        localStorage.setItem(tourKey, JSON.stringify(parsed));
 
         // SCROLL DOWN 
         $(".expenses-container").scrollTop($(".expenses-container")[0].scrollHeight);
@@ -265,9 +329,9 @@ $(document).on("click", ".record", function(){
         let color = sign === "+" ? "var(--success)" : "var(--danger)";
         let $newRecord = $(`
             <div class="entry" style="display:none">
-                <input type="text" value="${entryName}" readonly>
-                <input type="text" value="${sign}" readonly>
-                <input type="text" value="${entryAmount}" style="color:${color}" readonly>
+                <input type="text" id="recordName" value="${entryName}" readonly>
+                <input type="text" id="recordSign" value="${sign}" readonly>
+                <input type="text" id="recordValue" value="${entryAmount}" style="color:${color}" readonly>
             </div>
         `);
 
@@ -298,7 +362,7 @@ $(document).on("click", ".record", function(){
             amount: entryAmount,
         };
         parsed.entries.push(obj);
-        lset(tourKey, JSON.stringify(parsed));
+        localStorage.setItem(tourKey, JSON.stringify(parsed));
         
         // SCROLL DOWN 
         $(".expenses-container").scrollTop($(".expenses-container")[0].scrollHeight);
@@ -307,9 +371,9 @@ $(document).on("click", ".record", function(){
         let color = sign === "+" ? "var(--success)" : "var(--danger)";
         let $newRecord = $(`
             <div class="entry" style="display:none">
-                <input type="text" value="${entryName}" readonly>
-                <input type="text" value="${sign}" style="color:${color}" readonly>
-                <input type="text" value="${entryAmount}" style="color:${color}" readonly>
+                <input type="text" id="recordName" value="${entryName}" readonly>
+                <input type="text" id="recordSign" value="${sign}" style="color:${color}" readonly>
+                <input type="text" id="recordValue" value="${entryAmount}" style="color:${color}" readonly>
             </div>
         `);
 
@@ -340,34 +404,32 @@ $(document).on("click", ".record", function(){
             if(key != getTitle) continue;
 
             for (let j = 0; j < parsed.entries.length; j++) {
-                if (parsed.entries[j].sign == "+") {
-                    total += parseInt(parsed.entries[j].amount);
-                } else {
-                    total -= parseInt(parsed.entries[j].amount);
-                }
+                let amount = parseFloat(parsed.entries[j].amount) || 0;
+                if (parsed.entries[j].sign == "+") total += amount;
+                else total -= amount;
             }
         }
 
-    // append new total
         let sign = total < 0 ? "-" : "+";
-        let style = "font-family : fontSB; font-size : 1.1rem;";
+        let style = "font-family: fontSB; font-size: 1.1rem;";
         let color = total < 0 ? "var(--danger)" : "var(--success)";
+        let value = Math.abs(total) % 1 === 0 ? Math.abs(total) : Math.abs(total).toFixed(2);
+
         let totalHtml = `
             <hr class="total-hr" style="display:none; border-color:${color};">
             <div class="entry" id="totalRecord" style="display:none">
-                <input type="text" id="recordName" value="Remaining" readonly style="${style}" >
-                <input type="text" id="recordSign" value="${sign}" readonly style="${style} color:${color}" >
-                <input type="text" id="recordValue" value="${Math.abs(parseInt(total))}" style="color:${color}" readonly style="${style}">
+                <input type="text" id="recordName" value="Remaining" readonly style="${style}">
+                <input type="text" id="recordSign" value="${sign}" readonly style="color:${color}; ${style}">
+                <input type="text" id="recordValue" value="${value}" readonly style="color:${color}; ${style}">
             </div>
         `;
 
         $(".expenses-container").append(totalHtml);
 
-        // animate
         $(".total-hr").fadeIn(200);
         $("#totalRecord").slideDown(200);
-
     });
+
 
 
     // EDIT A ENTRY 
@@ -390,7 +452,7 @@ $(document).on("click", ".record", function(){
     });
 
 
-    // Back()
+    // BACK()
     $("#backbtn").click(function(){
         $("#expenses").hide(200); 
         $("#index").show(200);    
@@ -427,34 +489,38 @@ $("#backbtnAbout").click(function(){
 });
 
 
+function formatNumber(num) {
+    return Number.isInteger(num) ? num : num.toFixed(2);
+}
 
 
 // DETERMINE DEPOSIT AND EXPENSE
+function formatNumber(num) {
+    // integer হলে 그대로, floating point হলে 2 decimal
+    return num % 1 === 0 ? num : num.toFixed(2);
+}
 function determineDepositExpense() {
     let tourKey = $("#recordTitle").val();
     let parsed = JSON.parse(localStorage.getItem(tourKey));
 
-    let deposit = 0;
-    let expense = 0;
+    let deposit = 0.00;
+    let expense = 0.00;
 
     parsed.entries.forEach(entry => {
         let sign = entry.sign.trim();
         let amount = parseFloat(entry.amount) || 0;
+        console.log(amount);
 
-        if (sign === "+") {
-            deposit += amount;
-        } 
-        else if (sign === "-") {
-            expense += amount;
-        }
+        if (sign === "+") deposit += amount;
+        else if (sign === "-") expense += amount;
     });
 
-    let balance = deposit - expense;
-
     // UI update
-    $("#totalDeposit").text(deposit);
-    $("#totalExpense").text(expense);
+    $("#totalDeposit").text(formatNumber(deposit));
+    $("#totalExpense").text(formatNumber(expense));
 }
+
+
 
 // UPDATE ENTRY COLORS BASED ON SIGN
 function updateEntryColors() {
@@ -529,26 +595,30 @@ $("#calculatorBtn").click(function(){
 })
 $("#calcOutput").click(function(){
     $("#entryAmount").val(  $("#calcOutput").text().replace("= ", "")  );
-    $("#entryName/").focus();
+    $("#entryName").focus();
 })
-$(".quick-calc").keyup(function(){
+$(".quick-calc").keyup(function() {
     let currentValue = $("#calcInput").val().trim();
-    if($("#calcInput").val() === "") {
-        $("#calcOutput").text("= 00");
+
+    if (currentValue === "") {
+        $("#calcOutput").text("= 0.00");
         return;
     }
 
-    try{
-        let sum = eval(currentValue);
-        console.log(sum);
-        $("#calcOutput").text(`= ${sum}`);
-    }catch{
+    try {
+        // Only allow numbers, +, -, *, /, ., parentheses
+        if (/^[0-9+\-*/().\s]+$/.test(currentValue)) {
+            let sum = Function(`return ${currentValue}`)(); 
+            sum = Math.round(sum * 100) / 100; // 2 decimal fix
+            $("#calcOutput").text(`= ${sum}`);
+        } else {
+            $("#calcOutput").text("= NaN");
+        }
+    } catch {
         $("#calcOutput").text("= NaN");
-
     }
-
-    // console.log(sum);
 });
+
 
 
 // COPY FEATURE 
@@ -564,7 +634,7 @@ $("#copyBtn").click(function() {
         let amount = parseFloat($(this).find('input[name="record_value"]').val());
 
         let formattedName = name.padEnd(20, " ");
-        textToCopy += `${formattedName}${sign}${amount}\n`;
+        textToCopy += `${formattedName}${sign} ${amount}\n`;
 
         // DETERMINE TOTAL DEPOSIT AND EXPENSE
         if(sign === "+") {
@@ -579,9 +649,9 @@ $("#copyBtn").click(function() {
 
     // SUMMARY
     textToCopy += "-".repeat(25) + "\n";
-    textToCopy += "Remaining".padEnd(20, " ") + "= " + remaining + "\n";
-    textToCopy += "Total Deposit".padEnd(20, " ") + "= " + totalDeposit + "\n";
-    textToCopy += "Total Expense".padEnd(20, " ") + "= " + totalExpense + "\n";
+    textToCopy += "Remaining".padEnd(20, " ") + "= " + remaining +" "+ currencySymbol[settings[0].currency]+" \n";
+    textToCopy += "Total Deposit".padEnd(20, " ") + "= " + totalDeposit +" "+ currencySymbol[settings[0].currency]+ "\n";
+    textToCopy += "Total Expense".padEnd(20, " ") + "= " + totalExpense +" "+ currencySymbol[settings[0].currency]+ "\n";
 
     // COPY TO CLIPBOARD
     navigator.clipboard.writeText(textToCopy)
@@ -596,10 +666,9 @@ $("#copyBtn").click(function() {
 
 
 // THEME 
-let themeData = JSON.parse(localStorage.getItem("settings"));
-let theme = themeData[0].theme;
+
 // CHANGE CSS 
-if(theme === "dark") {
+if(settings[0].theme === "dark") {
     document.documentElement.classList.add("dark");
 } else {
     document.documentElement.classList.remove("dark");
@@ -615,7 +684,7 @@ $("input[name='theme']").on("change", function() {
 // SHOW THE SELECTED VALUE 
 $("input[name='theme']").each(function() {
     let theme = $(this).val();
-    if(theme === themeData[0].theme) {
+    if(theme === settings[0].theme) {
         $(this).prop("checked", true);
     }
 })
@@ -714,8 +783,7 @@ $("#refreshApp").click(function(){
 
 
 // FONT SIZE ----------
-let fontSizeData = JSON.parse(localStorage.getItem("settings"));
-let fontSizeOption = fontSizeData[0].fontSize; 
+let fontSizeOption = settings[0].fontSize; 
 // APPLY FONT SIZE (CSS)
 if (fontSizeOption === "medium") {
     document.documentElement.style.setProperty("--fontSize", "1rem");
@@ -725,14 +793,14 @@ if (fontSizeOption === "medium") {
 // CHANGE THE VALUE
 $("input[name='fsize']").on("change", function() {
     let size = $(this).attr("id");
-    fontSizeData[0].fontSize = size;
-    localStorage.setItem("settings", JSON.stringify(fontSizeData));
+    settings[0].fontSize = size;
+    localStorage.setItem("settings", JSON.stringify(settings));
     window.location.href = "index.html";
 });
 // SHOW THE SELECTED VALUE
 $("input[name='fsize']").each(function() {
     let size = $(this).attr("id");
-    if (size === fontSizeData[0].fontSize) {
+    if (size === settings[0].fontSize) {
         $(this).prop("checked", true);
     }
 });
@@ -748,80 +816,56 @@ $("#clearAllData").click(function(){
 })
 
 
-// INITIAL SETTINGS
-// let settings = [{
-//     currency : "BDT",
-//     theme : "light",
-//     fontSize : "medium",
-//     isFirstTime : "true",
-//     appLock : "0000"
-// }];
-// localStorage.setItem("settings", JSON.stringify(settings));
 
 
 
-// CURRENCY ----------------------
-let currencySymbol = {
-    "BDT" : "৳",
-    "USD" : "$",
-    "EUR" : "€",
-    "INR" : "₹",
-    "GBP" : "£",
-    "JPY" : "¥",
-    "Others" : ""
-}
-let currencyData = JSON.parse(localStorage.getItem("settings"));
-let currencyOption = currencyData[0].currency; 
-// APPLY CURRENCY (CSS)
-if (currencyOption === "BDT") {
-    document.documentElement.style.setProperty("--currency", "৳");
-} else if (currencyOption === "USD") {
-    document.documentElement.style.setProperty("--currency", "$");
-} else if (currencyOption === "EUR") {
-    document.documentElement.style.setProperty("--currency", "€");
-} else if (currencyOption === "INR") {
-    document.documentElement.style.setProperty("--currency", "₹");
-} else if (currencyOption === "GBP") {
-    document.documentElement.style.setProperty("--currency", "£");
-} else if (currencyOption === "JPY") {
-    document.documentElement.style.setProperty("--currency", "¥");
-}
-// CHANGE THE VALUE
-$("select[name='currency']").on("change", function() {
-    let currency = $(this).val();
-    currencyData[0].currency = currency;
-    localStorage.setItem("settings", JSON.stringify(currencyData));
-    window.location.href = "index.html";
-});
-// SHOW THE SELECTED VALUE
-$("select[name='currency']").val(currencyData[0].currency);
-$(".currency").text(currencySymbol[currencyData[0].currency]);
-$(".record-amount").each(function() {
-    let currentText = $(this).text();  
-    let symbol = currencySymbol[currencyData[0].currency];
-    $(this).text(currentText+" "+symbol); 
-});
 
 
-// TUTORIAL 
-// Show tutorial
+
+// TUTORIAL & BUTTONS-----------------------------
+// SHOW TUTORIAL
 $("#tutorialBtn").click(function(){
     $("#settings").slideUp(200);
     $("#tutorial").slideDown(200);
 });
 
-// Close tutorial
+// CLOSE TUTORIAL
 $("#backbtnTutorial").click(function(){
     $("#tutorial").slideUp(200);
     $("#index").slideDown(200);
 });
 
-if(currencyData[0].isFirstTime === "true"){
+// SETUP APP 
+$("#setupApp").click(function(){
+    $("#tutorial").slideUp(200);
+    $("#settings").slideDown(200);
+})
+
+// SETUP BTN (INSIDE GET STARTED)
+$("#setupApp2").click(function(){
+    $(".tpage").slideUp(200);
+    $("#settings").slideDown(200);
+})
+
+// GET STARTED
+$("#howToUse").click(function(){
+    $("#tutorial").slideUp(200);
+    $(".tpage").slideDown(200);
+})
+
+// GO TO DASHBOARD
+$("#goToDashboard").click(function(){
+    $("#tutorial").slideUp(200);
+    $("#index").slideDown(200);
+})
+
+// OPEN TUTORIAL IF FIRST TIME / RESET
+if(settings[0].isFirstTime === "true"){
     $("#index").slideUp(200);
     $("#tutorial").slideDown(200);
 
-    currencyData[0].isFirstTime = "false";
-    localStorage.setItem("settings", JSON.stringify(currencyData));
+    settings[0].isFirstTime = "false";
+    localStorage.setItem("settings", JSON.stringify(settings));
 }
 
 

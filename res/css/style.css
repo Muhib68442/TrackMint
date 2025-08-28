@@ -798,12 +798,13 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
 
 
 /*-------------------------- TUTORIAL -------------------------- */
-.page {
+.tpage {
     /* padding: 20px; */
     background: var(--bg);
     color: var(--textB);
     width : 90%;
     margin : 0 auto;
+    display: none;
 }
 .tutorial-step {
     margin-bottom: 15px;
@@ -826,5 +827,30 @@ a, button, label {-webkit-tap-highlight-color: transparent;}
     font-size: 1.3rem;
     color: var(--textW);
     text-align: center;
+    height : 70vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
 
+#setupApp, #setupApp2, #howToUse, #goToDashboard{
+    display: block;
+    margin-top: 14px !important;
+    padding: 8px 16px;
+    font-size : 1rem;
+    background: var(--success);
+    color: var(--textW);
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+    width : 80%;
+    margin : 0 auto;
+    font-family : fontM; 
+    text-align : center;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+}
