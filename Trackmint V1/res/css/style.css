@@ -22,6 +22,7 @@
 }
 
 
+
 *{
     margin: 0;
     padding: 0;
@@ -42,6 +43,12 @@
   font-weight: 600; /* SemiBold */
   font-style: normal;
 }
+
+/* Hide input[type=number] arrow & blueish bg when clicked*/
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button {-webkit-appearance: none;margin: 0;}
+input[type=number] {-moz-appearance: textfield;}
+a, button, label {-webkit-tap-highlight-color: transparent;}
 
 /* body{
     background: linear-gradient(180deg,rgba(125, 219, 125, 1) 0%, rgba(66, 166, 88, 1) 49%, rgba(60, 168, 85, 1) 100%);
@@ -546,13 +553,6 @@ footer#landing p{
     text-align : right;
 }
 
-
-
-/* Hide input[type=number] arrow & blueish bg when clicked*/
-input[type=number]::-webkit-outer-spin-button,
-input[type=number]::-webkit-inner-spin-button {-webkit-appearance: none;margin: 0;}
-input[type=number] {-moz-appearance: textfield;}
-a, button, label {-webkit-tap-highlight-color: transparent;}
 
 
 /* EXPENCES-CONTAINER ENDS */
