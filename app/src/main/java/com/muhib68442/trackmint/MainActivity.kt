@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = settings.useDynamicColor,
                 fontScale = settings.fontScale,
+                soundEnabled = settings.soundEnabled,
             ) {
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).apply {

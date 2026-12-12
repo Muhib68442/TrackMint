@@ -1,6 +1,10 @@
 package com.muhib68442.trackmint.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,40 +15,44 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
+import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.domain.model.CategoryStat
 import com.muhib68442.trackmint.domain.model.MonthlyStat
 import com.muhib68442.trackmint.domain.model.StatsRange
+import com.muhib68442.trackmint.ui.components.EmptyState
+import com.muhib68442.trackmint.ui.components.ScreenHeader
+import com.muhib68442.trackmint.ui.components.SectionHeader
+import com.muhib68442.trackmint.ui.components.TrackMintCard
 import com.muhib68442.trackmint.ui.statistics.StatisticsUiState
 import com.muhib68442.trackmint.ui.statistics.StatisticsViewModel
 import com.muhib68442.trackmint.ui.theme.trackMintColors
@@ -52,7 +60,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(
     viewModel: StatisticsViewModel = hiltViewModel(),
@@ -60,17 +67,23 @@ fun StatisticsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Statistics") }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            ScreenHeader(
+                title = "Statistics",
+                subtitle = "Your money at a glance",
+            )
+        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                RangeChips(
+                RangePills(
                     selected = state.range,
                     onSelect = viewModel::selectRange,
                 )
@@ -79,30 +92,66 @@ fun StatisticsScreen(
             when {
                 state.isLoading -> item {
                     Text(
-                        "Loading…",
+                        text = "Loading…",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
-                !state.hasData -> item { EmptyStatistics(state.range) }
+                !state.hasData -> item {
+                    EmptyState(
+                        title = "No data in ${state.range.label.lowercase()}",
+                        message = "Add deposits or expenses, or pick another range.",
+                        icon = Icons.Outlined.Insights,
+                    )
+                }
 
                 else -> {
-                    item { SummaryCards(state) }
+                    item { NetHero(state) }
                     item {
-                        SectionCard("Monthly flow") {
-                            MonthlyChart(state.monthly)
-                            Spacer(Modifier.height(12.dp))
-                            ChartLegend()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            FlowTile(
+                                modifier = Modifier.weight(1f),
+                                label = "In",
+                                value = Money.format(state.depositsMinor, state.currency),
+                                color = MaterialTheme.trackMintColors.success,
+                            )
+                            FlowTile(
+                                modifier = Modifier.weight(1f),
+                                label = "Out",
+                                value = Money.format(state.expensesMinor, state.currency),
+                                color = MaterialTheme.trackMintColors.danger,
+                            )
+                        }
+                    }
+                    if (state.monthly.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SectionHeader("Monthly flow")
+                                TrackMintCard {
+                                    MonthlyChart(state.monthly)
+                                    Spacer(Modifier.height(14.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        LegendDot("Deposits", MaterialTheme.trackMintColors.success)
+                                        LegendDot("Expenses", MaterialTheme.trackMintColors.danger)
+                                    }
+                                }
+                            }
                         }
                     }
                     item {
-                        SectionCard("Where money went") {
-                            CategoryBreakdown(
-                                categories = state.categories,
-                                totalExpensesMinor = state.expensesMinor,
-                                currency = state.currency,
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionHeader("Where money went")
+                            TrackMintCard {
+                                CategoryBreakdown(
+                                    categories = state.categories,
+                                    totalExpensesMinor = state.expensesMinor,
+                                    currency = state.currency,
+                                )
+                            }
                         }
                     }
                 }
@@ -112,69 +161,43 @@ fun StatisticsScreen(
 }
 
 @Composable
-private fun RangeChips(
+private fun RangePills(
     selected: StatsRange,
     onSelect: (StatsRange) -> Unit,
 ) {
+    val clickSound = rememberClickSound()
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(StatsRange.entries) { range ->
-            FilterChip(
-                selected = range == selected,
-                onClick = { onSelect(range) },
-                label = { Text(range.label) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SummaryCards(state: StatisticsUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MetricCard(
-                modifier = Modifier.weight(1f),
-                label = "Deposits",
-                value = Money.format(state.depositsMinor, state.currency),
-                valueColor = MaterialTheme.trackMintColors.success,
-            )
-            MetricCard(
-                modifier = Modifier.weight(1f),
-                label = "Expenses",
-                value = Money.format(state.expensesMinor, state.currency),
-                valueColor = MaterialTheme.trackMintColors.danger,
-            )
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-        ) {
-            Column(
+            val isSelected = range == selected
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                    )
+                    .clickable {
+                        if (!isSelected) {
+                            clickSound()
+                            onSelect(range)
+                        }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("Net for ${state.range.label.lowercase()}", style = MaterialTheme.typography.labelLarge)
                 Text(
-                    text = Money.format(state.netMinor, state.currency),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val savings = state.savingsRatePercent
-                Text(
-                    text = if (savings == null) {
-                        "Savings rate — no deposits in this period"
+                    text = range.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
                     } else {
-                        "Savings rate ${String.format(Locale.getDefault(), "%.1f%%", savings)}"
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
                 )
             }
         }
@@ -182,47 +205,98 @@ private fun SummaryCards(state: StatisticsUiState) {
 }
 
 @Composable
-private fun MetricCard(
-    label: String,
-    value: String,
-    valueColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier = modifier) {
+private fun NetHero(state: StatisticsUiState) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(MaterialTheme.trackMintColors.heroGradient)),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 44.dp, y = (-52).dp)
+                .size(170.dp)
+                .background(Color.White.copy(alpha = 0.08f), CircleShape),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-36).dp, y = 50.dp)
+                .size(120.dp)
+                .background(Color.White.copy(alpha = 0.06f), CircleShape),
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "Net · ${state.range.label}",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.82f),
             )
             Text(
-                value,
-                style = MaterialTheme.typography.titleMedium,
-                color = valueColor,
-                maxLines = 1,
+                text = Money.format(state.netMinor, state.currency),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
             )
+            Spacer(Modifier.height(6.dp))
+            val savings = state.savingsRatePercent
+            Surface(
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.16f),
+            ) {
+                Text(
+                    text = if (savings == null) {
+                        "No deposits in this period"
+                    } else {
+                        "Savings rate ${String.format(Locale.getDefault(), "%.1f%%", savings)}"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Card {
-            Column(
+private fun FlowTile(
+    label: String,
+    value: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    TrackMintCard(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                content()
-            }
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -236,7 +310,7 @@ private fun MonthlyChart(monthly: List<MonthlyStat>) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp),
+            .height(168.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -249,26 +323,25 @@ private fun MonthlyChart(monthly: List<MonthlyStat>) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    Bar(
-                        amountMinor = month.depositsMinor,
-                        max = max,
+                    AnimatedBar(
+                        fraction = month.depositsMinor.toFloat() / max.toFloat(),
                         color = MaterialTheme.trackMintColors.success,
                         modifier = Modifier.weight(1f),
                     )
-                    Bar(
-                        amountMinor = month.expensesMinor,
-                        max = max,
+                    AnimatedBar(
+                        fraction = month.expensesMinor.toFloat() / max.toFloat(),
                         color = MaterialTheme.trackMintColors.danger,
                         modifier = Modifier.weight(1f),
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = monthLabel(month.month),
                     style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
@@ -277,40 +350,36 @@ private fun MonthlyChart(monthly: List<MonthlyStat>) {
 
     if (monthly.size > MAX_CHART_MONTHS) {
         Text(
-            text = "Showing the last $MAX_CHART_MONTHS months of ${monthly.size}.",
+            text = "Showing the last $MAX_CHART_MONTHS of ${monthly.size} months.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 10.dp),
         )
     }
 }
 
 @Composable
-private fun Bar(
-    amountMinor: Long,
-    max: Long,
+private fun AnimatedBar(
+    fraction: Float,
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val fraction = if (max <= 0) 0f else (amountMinor.toFloat() / max.toFloat()).coerceIn(0f, 1f)
+    val target = fraction.coerceIn(if (fraction > 0f) 0.03f else 0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 650),
+        label = "barHeight",
+    )
     Box(
         modifier = modifier
-            .fillMaxHeight(fraction.coerceAtLeast(if (amountMinor > 0) 0.03f else 0f))
-            .clip(MaterialTheme.shapes.extraSmall)
+            .fillMaxHeight(animated)
+            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
             .background(color),
     )
 }
 
 @Composable
-private fun ChartLegend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        LegendItem("Deposits", MaterialTheme.trackMintColors.success)
-        LegendItem("Expenses", MaterialTheme.trackMintColors.danger)
-    }
-}
-
-@Composable
-private fun LegendItem(label: String, color: Color) {
+private fun LegendDot(label: String, color: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -321,7 +390,11 @@ private fun LegendItem(label: String, color: Color) {
                 .clip(CircleShape)
                 .background(color),
         )
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -329,89 +402,177 @@ private fun LegendItem(label: String, color: Color) {
 private fun CategoryBreakdown(
     categories: List<CategoryStat>,
     totalExpensesMinor: Long,
-    currency: Currency,
+    currency: com.muhib68442.trackmint.core.money.Currency,
 ) {
     if (categories.isEmpty()) {
         Text(
-            "No categorized expenses in this period.",
+            text = "No categorized expenses in this period.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        categories.take(MAX_CATEGORIES).forEach { category ->
-            val fraction = if (totalExpensesMinor > 0) {
-                category.amountMinor.toFloat() / totalExpensesMinor.toFloat()
-            } else {
-                0f
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val top = categories.take(MAX_CATEGORIES)
+    val palette = MaterialTheme.trackMintColors.chart
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        DonutChart(
+            slices = top.mapIndexed { index, stat ->
+                DonutSlice(
+                    fraction = if (totalExpensesMinor > 0) {
+                        stat.amountMinor.toFloat() / totalExpensesMinor.toFloat()
+                    } else {
+                        0f
+                    },
+                    color = palette[index % palette.size],
+                )
+            },
+            centerLabel = "Spent",
+            centerValue = Money.format(totalExpensesMinor, currency),
+        )
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            top.forEachIndexed { index, category ->
+                val fraction = if (totalExpensesMinor > 0) {
+                    category.amountMinor.toFloat() / totalExpensesMinor.toFloat()
+                } else {
+                    0f
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(palette[index % palette.size]),
+                    )
                     Text(
                         text = category.name,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = String.format(Locale.getDefault(), "%.0f%%", fraction * 100),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = Money.format(category.amountMinor, currency),
                         style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { fraction.coerceIn(0f, 1f) },
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(CircleShape),
-                )
-                Text(
-                    text = String.format(Locale.getDefault(), "%.1f%%", fraction * 100),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(palette[index % palette.size]),
+                    )
+                }
             }
         }
     }
 }
 
+private data class DonutSlice(val fraction: Float, val color: Color)
+
 @Composable
-private fun EmptyStatistics(range: StatsRange) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+private fun DonutChart(
+    slices: List<DonutSlice>,
+    centerLabel: String,
+    centerValue: String,
+) {
+    val progress by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 750),
+        label = "donut",
+    )
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    Box(
+        modifier = Modifier.size(168.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Insights,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(40.dp),
-        )
-        Text(
-            text = "No data in ${range.label.lowercase()}",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = "Add deposits or expenses, or pick another range.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokeWidth = 24.dp.toPx()
+            val inset = strokeWidth / 2
+            val arcSize = androidx.compose.ui.geometry.Size(
+                width = size.width - strokeWidth,
+                height = size.height - strokeWidth,
+            )
+            val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth),
+            )
+
+            var startAngle = -90f
+            slices.forEach { slice ->
+                val sweep = slice.fraction * 360f * progress
+                if (sweep > 0f) {
+                    drawArc(
+                        color = slice.color,
+                        startAngle = startAngle,
+                        sweepAngle = (sweep - 3f).coerceAtLeast(0f),
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                    )
+                }
+                startAngle += slice.fraction * 360f
+            }
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = centerLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = centerValue,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(112.dp),
+            )
+        }
     }
 }
 
 private const val MAX_CHART_MONTHS = 6
-private const val MAX_CATEGORIES = 8
+private const val MAX_CATEGORIES = 5
 
 private val monthFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("MMM", Locale.getDefault())

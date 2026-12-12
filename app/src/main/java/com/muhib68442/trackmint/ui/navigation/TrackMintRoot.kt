@@ -1,15 +1,36 @@
 package com.muhib68442.trackmint.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -17,6 +38,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.ui.screens.AboutScreen
 import com.muhib68442.trackmint.ui.screens.DashboardScreen
 import com.muhib68442.trackmint.ui.screens.ImportExportScreen
@@ -32,51 +54,54 @@ fun TrackMintRoot() {
     val currentRoute = backStackEntry?.destination?.route
     val isTopLevel = TopLevelDestination.all.any { it.route == currentRoute }
 
+    val navigateToTopLevel: (TopLevelDestination) -> Unit = { destination ->
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (isTopLevel) {
-                NavigationBar {
-                    TopLevelDestination.all.forEach { destination ->
-                        val selected = currentRoute == destination.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) {
-                                        destination.selectedIcon
-                                    } else {
-                                        destination.unselectedIcon
-                                    },
-                                    contentDescription = destination.label,
-                                )
-                            },
-                            label = { Text(destination.label) },
-                        )
-                    }
-                }
+                FloatingNavBar(
+                    currentRoute = currentRoute,
+                    onNavigate = navigateToTopLevel,
+                )
             }
         },
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.Dashboard.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            enterTransition = {
+                fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.98f)
+            },
+            exitTransition = {
+                fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 1.02f)
+            },
+            popEnterTransition = {
+                fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 1.02f)
+            },
+            popExitTransition = {
+                fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.98f)
+            },
         ) {
             composable(TopLevelDestination.Dashboard.route) {
                 DashboardScreen(
                     onRecordClick = { recordId ->
                         navController.navigate(Routes.recordDetail(recordId))
                     },
+                    onOpenRecords = { navigateToTopLevel(TopLevelDestination.Records) },
+                    onOpenStatistics = { navigateToTopLevel(TopLevelDestination.Statistics) },
+                    onOpenSettings = { navigateToTopLevel(TopLevelDestination.Settings) },
                 )
             }
             composable(TopLevelDestination.Records.route) {
@@ -108,6 +133,94 @@ fun TrackMintRoot() {
             }
             composable(Routes.IMPORT_EXPORT) {
                 ImportExportScreen(onBack = { navController.popBackStack() })
+            }
+        }
+    }
+}
+
+/** Floating, rounded bottom bar with pill-shaped selected destinations. */
+@Composable
+private fun FloatingNavBar(
+    currentRoute: String?,
+    onNavigate: (TopLevelDestination) -> Unit,
+) {
+    val clickSound = rememberClickSound()
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TopLevelDestination.all.forEach { destination ->
+                    val selected = currentRoute == destination.route
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                if (!selected) {
+                                    clickSound()
+                                    onNavigate(destination)
+                                }
+                            }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (selected) {
+                                    destination.selectedIcon
+                                } else {
+                                    destination.unselectedIcon
+                                },
+                                contentDescription = destination.label,
+                                tint = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Text(
+                            text = destination.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import com.muhib68442.trackmint.core.sound.LocalSoundEnabled
 
 private val LightColors = lightColorScheme(
     primary = LightPrimary,
@@ -84,12 +85,14 @@ private val DarkColors = darkColorScheme(
  * @param darkTheme force dark mode; defaults to the system setting.
  * @param dynamicColor use Android 12+ wallpaper colors instead of the mint brand.
  * @param fontScale user-selected font scale (1.0 = system default).
+ * @param soundEnabled user-selected tap sound preference.
  */
 @Composable
 fun TrackMintTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     fontScale: Float = 1f,
+    soundEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -104,16 +107,24 @@ fun TrackMintTheme(
     val extras = TrackMintColors(
         success = if (darkTheme) SuccessDark else SuccessLight,
         danger = if (darkTheme) DangerDark else DangerLight,
+        warning = if (darkTheme) WarningDark else WarningLight,
+        info = if (darkTheme) InfoDark else InfoLight,
+        successSoft = if (darkTheme) SuccessSoftDark else SuccessSoftLight,
+        dangerSoft = if (darkTheme) DangerSoftDark else DangerSoftLight,
+        heroGradient = if (darkTheme) HeroGradientDark else HeroGradientLight,
+        chart = ChartPalette,
     )
 
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalTrackMintColors provides extras,
+        LocalSoundEnabled provides soundEnabled,
         LocalDensity provides Density(density.density, fontScale),
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = TrackMintTypography,
+            shapes = TrackMintShapes,
             content = content,
         )
     }

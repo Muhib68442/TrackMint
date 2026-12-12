@@ -1,6 +1,6 @@
 package com.muhib68442.trackmint.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,29 +10,34 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,12 +47,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muhib68442.trackmint.core.money.Money
+import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.domain.model.RecordSummary
+import com.muhib68442.trackmint.ui.components.ConfirmDialog
+import com.muhib68442.trackmint.ui.components.EmptyState
+import com.muhib68442.trackmint.ui.components.PrimaryButton
+import com.muhib68442.trackmint.ui.components.ScreenHeader
+import com.muhib68442.trackmint.ui.components.TrackMintCard
+import com.muhib68442.trackmint.ui.components.TrackMintTextField
 import com.muhib68442.trackmint.ui.records.RecordsEvent
 import com.muhib68442.trackmint.ui.records.RecordsUiState
 import com.muhib68442.trackmint.ui.records.RecordsViewModel
@@ -61,8 +75,9 @@ fun RecordsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val clickSound = rememberClickSound()
 
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<RecordSummary?>(null) }
     var deleteTarget by remember { mutableStateOf<RecordSummary?>(null) }
 
@@ -71,7 +86,7 @@ fun RecordsScreen(
             when (event) {
                 is RecordsEvent.Message -> snackbarHostState.showSnackbar(event.text)
                 RecordsEvent.RecordCreated -> {
-                    showAddDialog = false
+                    showAddSheet = false
                     snackbarHostState.showSnackbar("Record created")
                 }
             }
@@ -79,30 +94,63 @@ fun RecordsScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Records") }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            ScreenHeader(
+                title = "Records",
+                subtitle = if (state.records.isEmpty()) {
+                    "Your money containers"
+                } else {
+                    val total = state.records.sumOf { it.remainingMinor }
+                    "${state.records.size} records · ${Money.format(total, state.currency)} left"
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showAddDialog = true },
+                onClick = {
+                    clickSound()
+                    showAddSheet = true
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(14.dp),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("New record") },
             )
         },
     ) { innerPadding ->
         if (state.records.isEmpty()) {
-            EmptyRecords(
-                isLoaded = !state.isLoading,
+            EmptyState(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
+                title = if (state.isLoading) "Loading…" else "No records yet",
+                message = if (state.isLoading) {
+                    "Fetching your records."
+                } else {
+                    "Create a record to start tracking deposits and expenses."
+                },
+                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                action = {
+                    if (!state.isLoading) {
+                        Spacer(Modifier.height(10.dp))
+                        PrimaryButton(
+                            text = "Create your first record",
+                            onClick = { showAddSheet = true },
+                            modifier = Modifier.fillMaxWidth(0.8f),
+                        )
+                    }
+                },
             )
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(state.records, key = { it.id }) { record ->
                     RecordCard(
@@ -117,21 +165,23 @@ fun RecordsScreen(
         }
     }
 
-    if (showAddDialog) {
-        RecordNameDialog(
+    if (showAddSheet) {
+        RecordSheet(
             title = "New record",
-            confirmLabel = "Create",
+            subtitle = "Name the pot you want to track — a trip, project or monthly budget.",
+            confirmLabel = "Create record",
             initialName = "",
             initialNote = "",
-            onDismiss = { showAddDialog = false },
+            onDismiss = { showAddSheet = false },
             onConfirm = { name, note -> viewModel.create(name, note) },
         )
     }
 
     renameTarget?.let { target ->
-        RecordNameDialog(
+        RecordSheet(
             title = "Rename record",
-            confirmLabel = "Save",
+            subtitle = "Update the name shown across the app.",
+            confirmLabel = "Save changes",
             initialName = target.name,
             initialNote = target.note.orEmpty(),
             showNote = false,
@@ -144,21 +194,14 @@ fun RecordsScreen(
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete record?") },
-            text = { Text("\"${target.name}\" and all of its entries will be permanently deleted.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.delete(target.id)
-                        deleteTarget = null
-                    },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        ConfirmDialog(
+            title = "Delete record?",
+            message = "\"${target.name}\" and all of its entries will be permanently deleted.",
+            onConfirm = {
+                viewModel.delete(target.id)
+                deleteTarget = null
             },
-            dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("Cancel") }
-            },
+            onDismiss = { deleteTarget = null },
         )
     }
 }
@@ -172,57 +215,61 @@ private fun RecordCard(
     onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val accent = MaterialTheme.trackMintColors.chart[
+        (record.id.mod(MaterialTheme.trackMintColors.chart.size.toLong())).toInt()
+    ]
+    val spentFraction = if (record.depositMinor > 0) {
+        (record.expenseMinor.toFloat() / record.depositMinor.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+    TrackMintCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(record.name, style = MaterialTheme.typography.titleMedium)
-                if (!record.note.isNullOrBlank()) {
-                    Text(
-                        record.note.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "In ${Money.format(record.depositMinor, state.currency)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.trackMintColors.success,
-                    )
-                    Text(
-                        "Out ${Money.format(record.expenseMinor, state.currency)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.trackMintColors.danger,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(22.dp),
+                )
             }
-
-            Text(
-                text = Money.format(record.remainingMinor, state.currency),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (record.remainingMinor < 0) {
-                    MaterialTheme.trackMintColors.danger
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            )
-
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = record.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = record.note?.takeIf { it.isNotBlank() } ?: "No note",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Record actions")
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "Record actions",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
@@ -242,40 +289,64 @@ private fun RecordCard(
                 }
             }
         }
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Remaining",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = Money.format(record.remainingMinor, state.currency),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (record.remainingMinor < 0) {
+                        MaterialTheme.trackMintColors.danger
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${Money.format(record.depositMinor, state.currency)} in",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.trackMintColors.success,
+                )
+                Text(
+                    text = "${Money.format(record.expenseMinor, state.currency)} out",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.trackMintColors.danger,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        LinearProgressIndicator(
+            progress = { spentFraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(CircleShape),
+            color = MaterialTheme.trackMintColors.danger,
+            trackColor = MaterialTheme.trackMintColors.successSoft,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EmptyRecords(isLoaded: Boolean, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            Icons.AutoMirrored.Outlined.ReceiptLong,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = if (isLoaded) "No records yet" else "Loading…",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "Create a record to start tracking deposits and expenses.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun RecordNameDialog(
+private fun RecordSheet(
     title: String,
+    subtitle: String,
     confirmLabel: String,
     initialName: String,
     initialNote: String,
@@ -283,51 +354,66 @@ private fun RecordNameDialog(
     onConfirm: (name: String, note: String?) -> Unit,
     showNote: Boolean = true,
 ) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
-    var note by rememberSaveable { mutableStateOf(initialNote) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
+    var note by rememberSaveable(initialNote) { mutableStateOf(initialNote) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     val nameError = submitted && name.isBlank()
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Name") },
-                    singleLine = true,
-                    isError = nameError,
-                    supportingText = if (nameError) {
-                        { Text("Name is required") }
-                    } else {
-                        null
-                    },
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                if (showNote) {
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text("Note (optional)") },
-                        minLines = 2,
-                        maxLines = 3,
-                    )
-                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        },
-        confirmButton = {
-            TextButton(
+            TrackMintTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "Name",
+                isError = nameError,
+                supportingText = "Name is required",
+            )
+            if (showNote) {
+                TrackMintTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = "Note (optional)",
+                    singleLine = false,
+                    minLines = 2,
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            PrimaryButton(
+                text = confirmLabel,
                 onClick = {
                     submitted = true
                     if (name.isNotBlank()) {
                         onConfirm(name.trim(), note.trim().ifBlank { null })
                     }
                 },
-            ) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+            )
+        }
+    }
 }

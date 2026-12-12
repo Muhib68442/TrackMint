@@ -1,5 +1,8 @@
 package com.muhib68442.trackmint.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,35 +12,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,22 +51,34 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
+import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.core.time.Dates
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.EntryType
+import com.muhib68442.trackmint.ui.components.ConfirmDialog
+import com.muhib68442.trackmint.ui.components.EmptyState
+import com.muhib68442.trackmint.ui.components.PrimaryButton
+import com.muhib68442.trackmint.ui.components.SectionHeader
+import com.muhib68442.trackmint.ui.components.TrackMintCard
+import com.muhib68442.trackmint.ui.components.TrackMintTextField
 import com.muhib68442.trackmint.ui.recorddetail.RecordDetailEvent
 import com.muhib68442.trackmint.ui.recorddetail.RecordDetailUiState
 import com.muhib68442.trackmint.ui.recorddetail.RecordDetailViewModel
 import com.muhib68442.trackmint.ui.theme.trackMintColors
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,8 +88,9 @@ fun RecordDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val clickSound = rememberClickSound()
 
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Entry?>(null) }
     var deleteEntryTarget by remember { mutableStateOf<Entry?>(null) }
     var showDeleteRecordDialog by rememberSaveable { mutableStateOf(false) }
@@ -88,87 +105,100 @@ fun RecordDetailScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(state.record?.name ?: "Record") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showDeleteRecordDialog = true }) {
-                        Icon(
-                            Icons.Filled.DeleteOutline,
-                            contentDescription = "Delete record",
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                },
+            RecordHeader(
+                name = state.record?.name ?: "Record",
+                onBack = onBack,
+                onDelete = { showDeleteRecordDialog = true },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showAddDialog = true },
+                onClick = {
+                    clickSound()
+                    showAddSheet = true
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(14.dp),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("Add entry") },
             )
         },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            if (state.entries.isEmpty()) {
-                EmptyEntries(
-                    isLoaded = !state.isLoading,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item { TotalsCard(state) }
-                    items(state.entries, key = { it.id }) { entry ->
-                        EntryRow(
-                            entry = entry,
-                            state = state,
-                            onClick = { editTarget = entry },
-                            onDelete = { deleteEntryTarget = entry },
+        if (state.entries.isEmpty()) {
+            EmptyState(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                title = if (state.isLoading) "Loading…" else "No entries yet",
+                message = if (state.isLoading) {
+                    "Fetching this record."
+                } else {
+                    "Add a deposit or expense to see totals here."
+                },
+                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                action = {
+                    if (!state.isLoading) {
+                        Spacer(Modifier.height(10.dp))
+                        PrimaryButton(
+                            text = "Add your first entry",
+                            onClick = { showAddSheet = true },
+                            modifier = Modifier.fillMaxWidth(0.8f),
                         )
                     }
+                },
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item { TotalsHero(state) }
+                item { SectionHeader("Entries") }
+                items(state.entries, key = { it.id }) { entry ->
+                    EntryCard(
+                        entry = entry,
+                        state = state,
+                        onClick = { editTarget = entry },
+                        onDelete = { deleteEntryTarget = entry },
+                    )
                 }
             }
         }
     }
 
-    if (showAddDialog) {
-        EntryDialog(
+    if (showAddSheet) {
+        EntrySheet(
             title = "Add entry",
+            subtitle = "Record a deposit or an expense.",
             currency = state.currency,
             initialName = "",
             initialType = EntryType.EXPENSE,
             initialAmount = "",
-            confirmLabel = "Add",
-            onDismiss = { showAddDialog = false },
+            confirmLabel = "Add entry",
+            onDismiss = { showAddSheet = false },
             onConfirm = { name, type, amount ->
                 viewModel.addEntry(name, type, amount)
-                showAddDialog = false
+                showAddSheet = false
             },
         )
     }
 
     editTarget?.let { entry ->
-        EntryDialog(
+        EntrySheet(
             title = "Edit entry",
+            subtitle = "Update the details of this entry.",
             currency = state.currency,
             initialName = entry.name,
             initialType = entry.type,
             initialAmount = Money.toPlainString(entry.amountMinor, state.currency),
-            confirmLabel = "Save",
+            confirmLabel = "Save changes",
             onDismiss = { editTarget = null },
             onConfirm = { name, type, amount ->
                 viewModel.updateEntry(entry.id, name, type, amount)
@@ -178,126 +208,234 @@ fun RecordDetailScreen(
     }
 
     deleteEntryTarget?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { deleteEntryTarget = null },
-            title = { Text("Delete entry?") },
-            text = { Text("\"${entry.name}\" will be removed from this record.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteEntry(entry.id)
-                        deleteEntryTarget = null
-                    },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        ConfirmDialog(
+            title = "Delete entry?",
+            message = "\"${entry.name}\" will be removed from this record.",
+            onConfirm = {
+                viewModel.deleteEntry(entry.id)
+                deleteEntryTarget = null
             },
-            dismissButton = {
-                TextButton(onClick = { deleteEntryTarget = null }) { Text("Cancel") }
-            },
+            onDismiss = { deleteEntryTarget = null },
         )
     }
 
     if (showDeleteRecordDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteRecordDialog = false },
-            title = { Text("Delete record?") },
-            text = { Text("This record and all of its entries will be permanently deleted.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteRecordDialog = false
-                        viewModel.deleteRecord()
-                    },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        ConfirmDialog(
+            title = "Delete record?",
+            message = "This record and all of its entries will be permanently deleted.",
+            onConfirm = {
+                showDeleteRecordDialog = false
+                viewModel.deleteRecord()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteRecordDialog = false }) { Text("Cancel") }
-            },
+            onDismiss = { showDeleteRecordDialog = false },
         )
     }
 }
 
 @Composable
-private fun TotalsCard(state: RecordDetailUiState) {
-    Card(
+private fun RecordHeader(
+    name: String,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.size(42.dp),
         ) {
-            Text("Remaining", style = MaterialTheme.typography.labelLarge)
-            Text(
-                Money.format(state.remainingMinor, state.currency),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    Text("Deposits", style = MaterialTheme.typography.labelMedium)
-                    Text(
-                        Money.format(state.totals.depositMinor, state.currency),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("Expenses", style = MaterialTheme.typography.labelMedium)
-                    Text(
-                        Money.format(state.totals.expenseMinor, state.currency),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
             }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "Record details",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onDelete) {
+            Icon(
+                imageVector = Icons.Filled.DeleteOutline,
+                contentDescription = "Delete record",
+                tint = MaterialTheme.trackMintColors.danger,
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EntryRow(
+private fun TotalsHero(state: RecordDetailUiState) {
+    val spentFraction = if (state.totals.depositMinor > 0) {
+        (state.totals.expenseMinor.toFloat() / state.totals.depositMinor.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(MaterialTheme.trackMintColors.heroGradient)),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(150.dp)
+                .background(Color.White.copy(alpha = 0.07f), CircleShape),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "Remaining",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.82f),
+            )
+            Text(
+                text = Money.format(state.remainingMinor, state.currency),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                HeroStat(
+                    label = "Deposits",
+                    value = Money.format(state.totals.depositMinor, state.currency),
+                    modifier = Modifier.weight(1f),
+                )
+                HeroStat(
+                    label = "Expenses",
+                    value = Money.format(state.totals.expenseMinor, state.currency),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { spentFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape),
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.2f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = Color.White.copy(alpha = 0.14f),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.8f),
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EntryCard(
     entry: Entry,
     state: RecordDetailUiState,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val isDeposit = entry.type == EntryType.DEPOSIT
-    val tint = if (isDeposit) MaterialTheme.trackMintColors.success else MaterialTheme.trackMintColors.danger
+    val tint = if (isDeposit) {
+        MaterialTheme.trackMintColors.success
+    } else {
+        MaterialTheme.trackMintColors.danger
+    }
+    val soft = if (isDeposit) {
+        MaterialTheme.trackMintColors.successSoft
+    } else {
+        MaterialTheme.trackMintColors.dangerSoft
+    }
 
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    TrackMintCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        contentPadding = PaddingValues(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
-                shape = MaterialTheme.shapes.small,
-                color = tint.copy(alpha = 0.14f),
-                modifier = Modifier.size(38.dp),
+                shape = CircleShape,
+                color = soft,
+                modifier = Modifier.size(42.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = if (isDeposit) Icons.Filled.Add else Icons.Filled.Remove,
                         contentDescription = null,
                         tint = tint,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(entry.name, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    Dates.toLocalDate(entry.entryDate).format(DateTimeFormatter.ofPattern("d MMM yyyy")),
+                    text = entry.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = Dates.toLocalDate(entry.entryDate).format(
+                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -305,11 +443,12 @@ private fun EntryRow(
             Text(
                 text = (if (isDeposit) "+" else "−") + Money.format(entry.amountMinor, state.currency),
                 style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = tint,
             )
             IconButton(onClick = onDelete) {
                 Icon(
-                    Icons.Filled.DeleteOutline,
+                    imageVector = Icons.Filled.DeleteOutline,
                     contentDescription = "Delete entry",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -318,32 +457,11 @@ private fun EntryRow(
     }
 }
 
-@Composable
-private fun EmptyEntries(isLoaded: Boolean, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = if (isLoaded) "No entries yet" else "Loading…",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "Add a deposit or expense to see totals here.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EntryDialog(
+private fun EntrySheet(
     title: String,
+    subtitle: String,
     currency: Currency,
     initialName: String,
     initialType: EntryType,
@@ -352,74 +470,161 @@ private fun EntryDialog(
     onDismiss: () -> Unit,
     onConfirm: (name: String, type: EntryType, amount: String) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
-    var amount by rememberSaveable { mutableStateOf(initialAmount) }
-    var type by rememberSaveable { mutableStateOf(initialType) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
+    var amount by rememberSaveable(initialAmount) { mutableStateOf(initialAmount) }
+    var type by rememberSaveable(initialType) { mutableStateOf(initialType) }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     val parsedAmount = Money.parse(amount, currency)
     val nameError = submitted && name.isBlank()
     val amountError = submitted && (parsedAmount == null || parsedAmount <= 0)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    EntryType.entries.forEachIndexed { index, entryType ->
-                        SegmentedButton(
-                            selected = type == entryType,
-                            onClick = { type = entryType },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = EntryType.entries.size,
-                            ),
-                            label = {
-                                Text(if (entryType == EntryType.DEPOSIT) "Deposit" else "Expense")
-                            },
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Name") },
-                    singleLine = true,
-                    isError = nameError,
-                    supportingText = if (nameError) {
-                        { Text("Name is required") }
-                    } else {
-                        null
-                    },
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it },
-                    label = { Text("Amount (${currency.code})") },
-                    singleLine = true,
-                    isError = amountError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    supportingText = if (amountError) {
-                        { Text("Enter a valid amount greater than zero") }
-                    } else {
-                        null
-                    },
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TypeCard(
+                    label = "Expense",
+                    icon = Icons.Filled.Remove,
+                    selected = type == EntryType.EXPENSE,
+                    accent = MaterialTheme.trackMintColors.danger,
+                    soft = MaterialTheme.trackMintColors.dangerSoft,
+                    modifier = Modifier.weight(1f),
+                    onClick = { type = EntryType.EXPENSE },
+                )
+                TypeCard(
+                    label = "Deposit",
+                    icon = Icons.Filled.Add,
+                    selected = type == EntryType.DEPOSIT,
+                    accent = MaterialTheme.trackMintColors.success,
+                    soft = MaterialTheme.trackMintColors.successSoft,
+                    modifier = Modifier.weight(1f),
+                    onClick = { type = EntryType.DEPOSIT },
+                )
+            }
+
+            TrackMintTextField(
+                value = amount,
+                onValueChange = { amount = it },
+                label = "Amount",
+                keyboardType = KeyboardType.Decimal,
+                isError = amountError,
+                supportingText = "Enter a valid amount greater than zero",
+                textStyle = MaterialTheme.typography.headlineSmall,
+                leading = {
+                    Text(
+                        text = currency.symbol.ifBlank { currency.code },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+
+            TrackMintTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "What was it for?",
+                isError = nameError,
+                supportingText = "Name is required",
+            )
+
+            Spacer(Modifier.height(2.dp))
+            PrimaryButton(
+                text = confirmLabel,
                 onClick = {
                     submitted = true
                     if (name.isNotBlank() && parsedAmount != null && parsedAmount > 0) {
                         onConfirm(name.trim(), type, amount)
                     }
                 },
-            ) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+            )
+        }
+    }
+}
+
+@Composable
+private fun TypeCard(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    accent: Color,
+    soft: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val clickSound = rememberClickSound()
+    Box(
+        modifier = modifier
+            .height(72.dp)
+            .clip(shape)
+            .background(if (selected) soft else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
+                shape = shape,
+            )
+            .clickable {
+                clickSound()
+                onClick()
+            }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = accent.copy(alpha = 0.16f),
+                modifier = Modifier.size(34.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }

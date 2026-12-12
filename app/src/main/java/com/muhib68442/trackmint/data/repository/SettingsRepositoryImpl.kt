@@ -30,6 +30,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val accentTheme = stringPreferencesKey("accent_theme")
         val dynamicColor = booleanPreferencesKey("use_dynamic_color")
         val fontScale = floatPreferencesKey("font_scale")
+        val soundEnabled = booleanPreferencesKey("sound_enabled")
         val firstRun = booleanPreferencesKey("first_run_completed")
         val defaultEntryType = stringPreferencesKey("default_entry_type")
         val dateFormat = stringPreferencesKey("date_format")
@@ -50,6 +51,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 useDynamicColor = prefs[Keys.dynamicColor] ?: defaults.useDynamicColor,
                 fontScale = (prefs[Keys.fontScale] ?: defaults.fontScale)
                     .coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE),
+                soundEnabled = prefs[Keys.soundEnabled] ?: defaults.soundEnabled,
                 firstRunCompleted = prefs[Keys.firstRun] ?: defaults.firstRunCompleted,
                 defaultEntryType = prefs[Keys.defaultEntryType]
                     ?.let { runCatching { EntryType.valueOf(it) }.getOrNull() }
@@ -76,6 +78,10 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setFontScale(scale: Float) {
         dataStore.edit { it[Keys.fontScale] = scale.coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE) }
+    }
+
+    override suspend fun setSoundEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.soundEnabled] = enabled }
     }
 
     override suspend fun setFirstRunCompleted(completed: Boolean) {

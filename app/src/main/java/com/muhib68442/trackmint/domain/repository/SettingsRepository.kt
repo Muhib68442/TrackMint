@@ -14,6 +14,7 @@ interface SettingsRepository {
     suspend fun setAccentTheme(accent: String)
     suspend fun setDynamicColor(enabled: Boolean)
     suspend fun setFontScale(scale: Float)
+    suspend fun setSoundEnabled(enabled: Boolean)
     suspend fun setFirstRunCompleted(completed: Boolean)
     suspend fun setDefaultEntryType(type: EntryType)
 }
