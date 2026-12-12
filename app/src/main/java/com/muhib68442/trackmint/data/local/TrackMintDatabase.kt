@@ -42,21 +42,11 @@ abstract class TrackMintDatabase : RoomDatabase() {
 internal object SeedCallback : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
         super.onCreate(db)
-        val defaults = listOf(
-            arrayOf("Food", 0, "#E67E22", "restaurant"),
-            arrayOf("Transport", 0, "#3498DB", "directions_car"),
-            arrayOf("Shopping", 0, "#9B59B6", "shopping_bag"),
-            arrayOf("Bills", 0, "#E74C3C", "receipt"),
-            arrayOf("Health", 0, "#1ABC9C", "health_and_safety"),
-            arrayOf("Entertainment", 0, "#F1C40F", "movie"),
-            arrayOf("Other", 0, "#7F8C8D", "category"),
-            arrayOf("Income", 1, "#2ECC71", "payments"),
-        )
-        defaults.forEach { row ->
+        DefaultCategories.all.forEach { category ->
             db.execSQL(
                 "INSERT INTO categories (name, type, color_hex, icon_key, is_default) " +
                     "VALUES (?, ?, ?, ?, 1)",
-                row,
+                arrayOf(category.name, category.type, category.colorHex, category.iconKey),
             )
         }
         db.execSQL(

@@ -21,6 +21,12 @@ interface RecordDao {
     @Query("SELECT * FROM records WHERE id = :id")
     suspend fun getById(id: Long): RecordEntity?
 
+    @Query("SELECT * FROM records ORDER BY sort_order, id")
+    suspend fun getAll(): List<RecordEntity>
+
+    @Query("SELECT COUNT(*) FROM records")
+    fun observeAllCount(): Flow<Int>
+
     @Query(
         """
         SELECT r.id AS id,
@@ -74,4 +80,7 @@ interface RecordDao {
 
     @Query("UPDATE records SET updated_at = :updatedAt WHERE id = :id")
     suspend fun touch(id: Long, updatedAt: Long)
+
+    @Query("DELETE FROM records")
+    suspend fun deleteAll()
 }

@@ -209,8 +209,8 @@ fun SettingsScreen(
                     TrackMintCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                         SettingsRow(
                             icon = Icons.Outlined.ImportExport,
-                            title = "Import / Export",
-                            subtitle = "Backup, restore or migrate v1 data",
+                            title = "Backup & data",
+                            subtitle = "Export, restore or erase your data",
                             onClick = onOpenImportExport,
                         )
                         HorizontalDivider(

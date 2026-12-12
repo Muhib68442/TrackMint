@@ -29,6 +29,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries")
     suspend fun getAll(): List<EntryEntity>
 
+    @Query("SELECT COUNT(*) FROM entries")
+    fun observeAllCount(): Flow<Int>
+
     @Query(
         """
         SELECT COALESCE(SUM(CASE WHEN type = 1 THEN amount_minor ELSE 0 END), 0) AS deposits,
@@ -61,4 +64,7 @@ interface EntryDao {
 
     @Query("DELETE FROM entries WHERE record_id = :recordId")
     suspend fun deleteForRecord(recordId: Long)
+
+    @Query("DELETE FROM entries")
+    suspend fun deleteAll()
 }
