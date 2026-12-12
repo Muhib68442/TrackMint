@@ -1,5 +1,9 @@
 package com.muhib68442.trackmint.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -20,14 +25,19 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -47,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,21 +66,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.muhib68442.trackmint.core.calc.ExpressionCalculator
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
+import com.muhib68442.trackmint.core.share.InvoiceFormatter
+import com.muhib68442.trackmint.core.share.InvoiceLine
 import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.core.time.Dates
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.EntryType
+import com.muhib68442.trackmint.ui.components.CalculatorDialog
 import com.muhib68442.trackmint.ui.components.ConfirmDialog
 import com.muhib68442.trackmint.ui.components.EmptyState
 import com.muhib68442.trackmint.ui.components.PrimaryButton
+import com.muhib68442.trackmint.ui.components.SecondaryButton
 import com.muhib68442.trackmint.ui.components.SectionHeader
 import com.muhib68442.trackmint.ui.components.TrackMintCard
 import com.muhib68442.trackmint.ui.components.TrackMintTextField
@@ -77,8 +95,10 @@ import com.muhib68442.trackmint.ui.recorddetail.RecordDetailEvent
 import com.muhib68442.trackmint.ui.recorddetail.RecordDetailUiState
 import com.muhib68442.trackmint.ui.recorddetail.RecordDetailViewModel
 import com.muhib68442.trackmint.ui.theme.trackMintColors
+import java.math.RoundingMode
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,11 +109,38 @@ fun RecordDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val clickSound = rememberClickSound()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Entry?>(null) }
     var deleteEntryTarget by remember { mutableStateOf<Entry?>(null) }
     var showDeleteRecordDialog by rememberSaveable { mutableStateOf(false) }
+    var showShareSheet by rememberSaveable { mutableStateOf(false) }
+
+    val invoiceText = remember(state.record, state.entries, state.totals, state.currency) {
+        val record = state.record ?: return@remember ""
+        val entryDateFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+        InvoiceFormatter.build(
+            recordName = record.name,
+            recordId = record.id,
+            note = record.note,
+            generatedLabel = Dates.today().format(
+                DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()),
+            ),
+            lines = state.entries.map { entry ->
+                InvoiceLine(
+                    name = entry.name,
+                    type = entry.type,
+                    amountMinor = entry.amountMinor,
+                    dateLabel = Dates.toLocalDate(entry.entryDate).format(entryDateFormatter),
+                )
+            },
+            depositsMinor = state.totals.depositMinor,
+            expensesMinor = state.totals.expenseMinor,
+            currency = state.currency,
+        )
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -110,6 +157,8 @@ fun RecordDetailScreen(
             RecordHeader(
                 name = state.record?.name ?: "Record",
                 onBack = onBack,
+                canShare = state.record != null && state.entries.isNotEmpty(),
+                onShare = { showShareSheet = true },
                 onDelete = { showDeleteRecordDialog = true },
             )
         },
@@ -230,12 +279,36 @@ fun RecordDetailScreen(
             onDismiss = { showDeleteRecordDialog = false },
         )
     }
+
+    if (showShareSheet && invoiceText.isNotEmpty()) {
+        InvoiceSheet(
+            invoiceText = invoiceText,
+            onDismiss = { showShareSheet = false },
+            onCopy = {
+                val clipboard =
+                    context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                clipboard?.setPrimaryClip(ClipData.newPlainText("TrackMint invoice", invoiceText))
+                showShareSheet = false
+                scope.launch { snackbarHostState.showSnackbar("Invoice copied") }
+            },
+            onShare = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, invoiceText)
+                }
+                context.startActivity(Intent.createChooser(send, "Share invoice"))
+                showShareSheet = false
+            },
+        )
+    }
 }
 
 @Composable
 private fun RecordHeader(
     name: String,
     onBack: () -> Unit,
+    canShare: Boolean,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Row(
@@ -272,6 +345,15 @@ private fun RecordHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (canShare) {
+            IconButton(onClick = onShare) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = "Share invoice",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         IconButton(onClick = onDelete) {
             Icon(
@@ -475,10 +557,11 @@ private fun EntrySheet(
     var amount by rememberSaveable(initialAmount) { mutableStateOf(initialAmount) }
     var type by rememberSaveable(initialType) { mutableStateOf(initialType) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var showCalculator by remember { mutableStateOf(false) }
 
-    val parsedAmount = Money.parse(amount, currency)
+    val parsedAmount = evaluateAmountInput(amount, currency)?.takeIf { it > 0 }
     val nameError = submitted && name.isBlank()
-    val amountError = submitted && (parsedAmount == null || parsedAmount <= 0)
+    val amountError = submitted && parsedAmount == null
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -490,6 +573,7 @@ private fun EntrySheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .imePadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 22.dp)
@@ -548,7 +632,51 @@ private fun EntrySheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
+                trailing = {
+                    IconButton(onClick = { showCalculator = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Calculate,
+                            contentDescription = "Open calculator",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf("+", "−", "×", "÷").forEach { symbol ->
+                    CalcKey(
+                        label = symbol,
+                        modifier = Modifier.weight(1f),
+                        onClick = { amount += symbol },
+                    )
+                }
+                CalcKey(
+                    label = "Delete last digit",
+                    icon = Icons.AutoMirrored.Filled.Backspace,
+                    modifier = Modifier.weight(1f),
+                    onClick = { amount = amount.dropLast(1) },
+                )
+            }
+
+            if (ExpressionCalculator.looksLikeExpression(amount) && parsedAmount != null) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.trackMintColors.successSoft,
+                ) {
+                    Text(
+                        text = "= ${Money.format(parsedAmount, currency)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.trackMintColors.success,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
 
             TrackMintTextField(
                 value = name,
@@ -563,12 +691,24 @@ private fun EntrySheet(
                 text = confirmLabel,
                 onClick = {
                     submitted = true
-                    if (name.isNotBlank() && parsedAmount != null && parsedAmount > 0) {
-                        onConfirm(name.trim(), type, amount)
+                    if (name.isNotBlank() && parsedAmount != null) {
+                        onConfirm(name.trim(), type, Money.toPlainString(parsedAmount, currency))
                     }
                 },
             )
         }
+    }
+
+    if (showCalculator) {
+        CalculatorDialog(
+            currency = currency,
+            initialExpression = amount,
+            onDismiss = { showCalculator = false },
+            onUse = { resolved ->
+                amount = resolved
+                showCalculator = false
+            },
+        )
     }
 }
 
@@ -625,6 +765,122 @@ private fun TypeCard(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
             )
+        }
+    }
+}
+
+@Composable
+private fun CalcKey(
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val clickSound = rememberClickSound()
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable {
+                clickSound()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
+            )
+        } else {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+/** Resolves a plain amount or a mini-calculator expression to minor units. */
+private fun evaluateAmountInput(input: String, currency: Currency): Long? {
+    val evaluated = ExpressionCalculator.evaluate(input) ?: return null
+    if (evaluated.signum() <= 0) return null
+    val rounded = evaluated.setScale(currency.decimals, RoundingMode.HALF_UP)
+    return Money.parse(rounded.toPlainString(), currency)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InvoiceSheet(
+    invoiceText: String,
+    onDismiss: () -> Unit,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Share invoice",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "Invoice-style summary of this record.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Text(
+                    text = invoiceText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SecondaryButton(
+                    text = "Copy",
+                    onClick = onCopy,
+                    modifier = Modifier.weight(1f),
+                )
+                PrimaryButton(
+                    text = "Share",
+                    onClick = onShare,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
