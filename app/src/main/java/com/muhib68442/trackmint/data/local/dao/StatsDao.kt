@@ -37,7 +37,7 @@ interface StatsDao {
     @Query(
         """
         SELECT COALESCE(c.name, 'Uncategorized') AS category,
-               SUM(e.amount_minor) AS total
+               COALESCE(SUM(e.amount_minor), 0) AS total
         FROM entries e
         LEFT JOIN categories c ON c.id = e.category_id
         WHERE e.type = 0 AND e.entry_date BETWEEN :from AND :to
