@@ -1,9 +1,12 @@
 package com.muhib68442.trackmint.data.mapper
 
+import com.muhib68442.trackmint.data.local.entity.CategoryEntity
 import com.muhib68442.trackmint.data.local.entity.EntryEntity
 import com.muhib68442.trackmint.data.local.entity.RecordEntity
 import com.muhib68442.trackmint.data.local.projection.EntryTotals
 import com.muhib68442.trackmint.data.local.projection.RecordWithTotals
+import com.muhib68442.trackmint.domain.model.Category
+import com.muhib68442.trackmint.domain.model.CategoryType
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.Record
 import com.muhib68442.trackmint.domain.model.RecordSummary
@@ -32,6 +35,15 @@ fun EntryEntity.toDomain(): Entry = Entry(
     createdAt = createdAt,
     updatedAt = updatedAt,
     sortOrder = sortOrder,
+)
+
+fun CategoryEntity.toDomain(): Category = Category(
+    id = id,
+    name = name,
+    type = CategoryType.fromValue(type),
+    colorHex = colorHex,
+    iconKey = iconKey,
+    isDefault = isDefault,
 )
 
 fun RecordWithTotals.toDomain(): RecordSummary = RecordSummary(

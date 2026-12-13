@@ -1,6 +1,7 @@
 package com.muhib68442.trackmint.data.repository
 
 import androidx.room.withTransaction
+import com.muhib68442.trackmint.core.entry.EntryRules
 import com.muhib68442.trackmint.data.local.TrackMintDatabase
 import com.muhib68442.trackmint.data.local.dao.EntryDao
 import com.muhib68442.trackmint.data.local.dao.RecordDao
@@ -49,7 +50,7 @@ class EntryRepositoryImpl @Inject constructor(
                 amountMinor = requireAmount(amountMinor),
                 categoryId = categoryId,
                 entryDate = entryDate,
-                note = note.normalizedNote(),
+                note = EntryRules.normalizeNote(note),
                 createdAt = now,
                 updatedAt = now,
                 sortOrder = entryDao.maxSortOrder(recordId) + 1,
@@ -77,7 +78,7 @@ class EntryRepositoryImpl @Inject constructor(
                 type = type,
                 amountMinor = requireAmount(amountMinor),
                 entryDate = entryDate,
-                note = note.normalizedNote(),
+                note = EntryRules.normalizeNote(note),
                 categoryId = categoryId,
                 updatedAt = now,
             ),
@@ -94,16 +95,12 @@ class EntryRepositoryImpl @Inject constructor(
     }
 
     private fun requireEntryName(name: String): String {
-        val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "Entry name cannot be empty" }
-        require(trimmed.length <= 120) { "Entry name is too long (max 120)" }
-        return trimmed
+        EntryRules.validateName(name)?.let { throw IllegalArgumentException(it) }
+        return EntryRules.normalizeName(name)
     }
 
     private fun requireAmount(amountMinor: Long): Long {
         require(amountMinor > 0) { "Amount must be greater than zero" }
         return amountMinor
     }
-
-    private fun String?.normalizedNote(): String? = this?.trim()?.ifBlank { null }
 }

@@ -37,6 +37,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.ui.screens.AboutScreen
+import com.muhib68442.trackmint.ui.screens.CategoriesScreen
 import com.muhib68442.trackmint.ui.screens.DashboardScreen
 import com.muhib68442.trackmint.ui.screens.ImportExportScreen
 import com.muhib68442.trackmint.ui.screens.RecordDetailScreen
@@ -121,9 +122,13 @@ fun TrackMintRoot() {
             }
             composable(TopLevelDestination.Settings.route) {
                 SettingsScreen(
+                    onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
                     onOpenImportExport = { navController.navigate(Routes.IMPORT_EXPORT) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) },
                 )
+            }
+            composable(Routes.CATEGORIES) {
+                CategoriesScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.ABOUT) {
                 AboutScreen(onBack = { navController.popBackStack() })

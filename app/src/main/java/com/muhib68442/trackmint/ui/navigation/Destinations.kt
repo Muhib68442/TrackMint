@@ -54,6 +54,7 @@ object Routes {
     const val RECORD_DETAIL = "record/{recordId}"
     const val ABOUT = "about"
     const val IMPORT_EXPORT = "import-export"
+    const val CATEGORIES = "categories"
 
     fun recordDetail(recordId: Long): String = "record/$recordId"
 }

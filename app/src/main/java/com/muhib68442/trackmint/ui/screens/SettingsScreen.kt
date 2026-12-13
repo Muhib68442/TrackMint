@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material3.AlertDialog
@@ -61,6 +62,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    onOpenCategories: () -> Unit,
     onOpenImportExport: () -> Unit,
     onOpenAbout: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -207,6 +209,16 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader("Data")
                     TrackMintCard(contentPadding = PaddingValues(vertical = 6.dp)) {
+                        SettingsRow(
+                            icon = Icons.Outlined.Category,
+                            title = "Categories",
+                            subtitle = "Create and organise entry labels",
+                            onClick = onOpenCategories,
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
                         SettingsRow(
                             icon = Icons.Outlined.ImportExport,
                             title = "Backup & data",

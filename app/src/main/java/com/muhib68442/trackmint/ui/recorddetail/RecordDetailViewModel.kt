@@ -5,11 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
-import com.muhib68442.trackmint.core.time.Dates
+import com.muhib68442.trackmint.domain.model.Category
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.EntryType
 import com.muhib68442.trackmint.domain.model.Record
 import com.muhib68442.trackmint.domain.model.RecordTotals
+import com.muhib68442.trackmint.domain.repository.CategoryRepository
 import com.muhib68442.trackmint.domain.repository.EntryRepository
 import com.muhib68442.trackmint.domain.repository.RecordRepository
 import com.muhib68442.trackmint.domain.repository.SettingsRepository
@@ -29,6 +30,7 @@ data class RecordDetailUiState(
     val entries: List<Entry> = emptyList(),
     val totals: RecordTotals = RecordTotals(0, 0),
     val currency: Currency = Currency.BDT,
+    val categories: List<Category> = emptyList(),
 ) {
     val remainingMinor: Long get() = totals.remainingMinor
 }
@@ -43,6 +45,7 @@ class RecordDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val recordRepository: RecordRepository,
     private val entryRepository: EntryRepository,
+    private val categoryRepository: CategoryRepository,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
@@ -56,13 +59,15 @@ class RecordDetailViewModel @Inject constructor(
         entryRepository.entries(recordId),
         entryRepository.totals(recordId),
         settingsRepository.settings,
-    ) { record, entries, totals, settings ->
+        categoryRepository.observeAll(),
+    ) { record, entries, totals, settings, categories ->
         RecordDetailUiState(
             isLoading = false,
             record = record,
             entries = entries,
             totals = totals,
             currency = settings.currency,
+            categories = categories,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -70,7 +75,14 @@ class RecordDetailViewModel @Inject constructor(
         initialValue = RecordDetailUiState(),
     )
 
-    fun addEntry(name: String, type: EntryType, amountInput: String) {
+    fun addEntry(
+        name: String,
+        type: EntryType,
+        amountInput: String,
+        entryDate: Long,
+        note: String?,
+        categoryId: Long?,
+    ) {
         val currency = state.value.currency
         val amount = Money.parse(amountInput, currency)
         if (amount == null || amount <= 0) {
@@ -84,7 +96,9 @@ class RecordDetailViewModel @Inject constructor(
                     name = name,
                     type = type,
                     amountMinor = amount,
-                    entryDate = Dates.todayNoonMillis(),
+                    entryDate = entryDate,
+                    note = note,
+                    categoryId = categoryId,
                 )
             }.onFailure {
                 _events.send(RecordDetailEvent.Message(it.message ?: "Could not add entry"))
@@ -92,7 +106,15 @@ class RecordDetailViewModel @Inject constructor(
         }
     }
 
-    fun updateEntry(id: Long, name: String, type: EntryType, amountInput: String) {
+    fun updateEntry(
+        id: Long,
+        name: String,
+        type: EntryType,
+        amountInput: String,
+        entryDate: Long,
+        note: String?,
+        categoryId: Long?,
+    ) {
         val currency = state.value.currency
         val amount = Money.parse(amountInput, currency)
         if (amount == null || amount <= 0) {
@@ -111,9 +133,9 @@ class RecordDetailViewModel @Inject constructor(
                     name = name,
                     type = type,
                     amountMinor = amount,
-                    entryDate = existing.entryDate,
-                    note = existing.note,
-                    categoryId = existing.categoryId,
+                    entryDate = entryDate,
+                    note = note,
+                    categoryId = categoryId,
                 )
             }.onFailure {
                 _events.send(RecordDetailEvent.Message(it.message ?: "Could not update entry"))

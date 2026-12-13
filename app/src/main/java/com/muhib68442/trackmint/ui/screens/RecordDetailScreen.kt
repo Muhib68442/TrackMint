@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,10 +39,15 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,10 +58,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,12 +85,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muhib68442.trackmint.core.calc.ExpressionCalculator
+import com.muhib68442.trackmint.core.entry.EntryRules
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
 import com.muhib68442.trackmint.core.share.InvoiceFormatter
 import com.muhib68442.trackmint.core.share.InvoiceLine
 import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.core.time.Dates
+import com.muhib68442.trackmint.domain.model.Category
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.EntryType
 import com.muhib68442.trackmint.ui.components.CalculatorDialog
@@ -140,6 +152,10 @@ fun RecordDetailScreen(
             expensesMinor = state.totals.expenseMinor,
             currency = state.currency,
         )
+    }
+
+    val categoryNames = remember(state.categories) {
+        state.categories.associate { it.id to it.name }
     }
 
     LaunchedEffect(Unit) {
@@ -213,7 +229,8 @@ fun RecordDetailScreen(
                 items(state.entries, key = { it.id }) { entry ->
                     EntryCard(
                         entry = entry,
-                        state = state,
+                        currency = state.currency,
+                        categoryName = entry.categoryId?.let(categoryNames::get),
                         onClick = { editTarget = entry },
                         onDelete = { deleteEntryTarget = entry },
                     )
@@ -230,10 +247,14 @@ fun RecordDetailScreen(
             initialName = "",
             initialType = EntryType.EXPENSE,
             initialAmount = "",
+            initialDateMillis = Dates.todayNoonMillis(),
+            initialNote = "",
+            initialCategoryId = null,
+            categories = state.categories,
             confirmLabel = "Add entry",
             onDismiss = { showAddSheet = false },
-            onConfirm = { name, type, amount ->
-                viewModel.addEntry(name, type, amount)
+            onConfirm = { name, type, amount, entryDate, note, categoryId ->
+                viewModel.addEntry(name, type, amount, entryDate, note, categoryId)
                 showAddSheet = false
             },
         )
@@ -247,10 +268,14 @@ fun RecordDetailScreen(
             initialName = entry.name,
             initialType = entry.type,
             initialAmount = Money.toPlainString(entry.amountMinor, state.currency),
+            initialDateMillis = entry.entryDate,
+            initialNote = entry.note.orEmpty(),
+            initialCategoryId = entry.categoryId,
+            categories = state.categories,
             confirmLabel = "Save changes",
             onDismiss = { editTarget = null },
-            onConfirm = { name, type, amount ->
-                viewModel.updateEntry(entry.id, name, type, amount)
+            onConfirm = { name, type, amount, entryDate, note, categoryId ->
+                viewModel.updateEntry(entry.id, name, type, amount, entryDate, note, categoryId)
                 editTarget = null
             },
         )
@@ -466,7 +491,8 @@ private fun HeroStat(
 @Composable
 private fun EntryCard(
     entry: Entry,
-    state: RecordDetailUiState,
+    currency: Currency,
+    categoryName: String?,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -515,15 +541,34 @@ private fun EntryCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = Dates.toLocalDate(entry.entryDate).format(
-                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()),
-                    ),
+                    text = buildString {
+                        append(
+                            Dates.toLocalDate(entry.entryDate).format(
+                                DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()),
+                            ),
+                        )
+                        if (!categoryName.isNullOrBlank()) {
+                            append(" · ")
+                            append(categoryName)
+                        }
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                if (!entry.note.isNullOrBlank()) {
+                    Text(
+                        text = entry.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Text(
-                text = (if (isDeposit) "+" else "−") + Money.format(entry.amountMinor, state.currency),
+                text = (if (isDeposit) "+" else "−") + Money.format(entry.amountMinor, currency),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
@@ -539,7 +584,7 @@ private fun EntryCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun EntrySheet(
     title: String,
@@ -548,16 +593,45 @@ private fun EntrySheet(
     initialName: String,
     initialType: EntryType,
     initialAmount: String,
+    initialDateMillis: Long,
+    initialNote: String,
+    initialCategoryId: Long?,
+    categories: List<Category>,
     confirmLabel: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, type: EntryType, amount: String) -> Unit,
+    onConfirm: (
+        name: String,
+        type: EntryType,
+        amount: String,
+        entryDateMillis: Long,
+        note: String?,
+        categoryId: Long?,
+    ) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val clickSound = rememberClickSound()
     var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
     var amount by rememberSaveable(initialAmount) { mutableStateOf(initialAmount) }
     var type by rememberSaveable(initialType) { mutableStateOf(initialType) }
+    var note by rememberSaveable(initialNote) { mutableStateOf(initialNote) }
+    var categoryId by rememberSaveable(initialCategoryId) {
+        mutableLongStateOf(initialCategoryId ?: NO_CATEGORY)
+    }
+    var entryDateMillis by rememberSaveable(initialDateMillis) {
+        mutableLongStateOf(initialDateMillis)
+    }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+
+    val entryDate = Dates.toLocalDate(entryDateMillis)
+    val applicableCategories = categories.filter { it.type.appliesTo(type) }
+    val selectType: (EntryType) -> Unit = { newType ->
+        type = newType
+        categoryId = categoryId.takeIf { id ->
+            categories.firstOrNull { it.id == id }?.type?.appliesTo(newType) == true
+        } ?: NO_CATEGORY
+    }
 
     val parsedAmount = evaluateAmountInput(amount, currency)?.takeIf { it > 0 }
     val nameError = submitted && name.isBlank()
@@ -604,7 +678,7 @@ private fun EntrySheet(
                     accent = MaterialTheme.trackMintColors.danger,
                     soft = MaterialTheme.trackMintColors.dangerSoft,
                     modifier = Modifier.weight(1f),
-                    onClick = { type = EntryType.EXPENSE },
+                    onClick = { selectType(EntryType.EXPENSE) },
                 )
                 TypeCard(
                     label = "Deposit",
@@ -613,7 +687,7 @@ private fun EntrySheet(
                     accent = MaterialTheme.trackMintColors.success,
                     soft = MaterialTheme.trackMintColors.successSoft,
                     modifier = Modifier.weight(1f),
-                    onClick = { type = EntryType.DEPOSIT },
+                    onClick = { selectType(EntryType.DEPOSIT) },
                 )
             }
 
@@ -686,13 +760,103 @@ private fun EntrySheet(
                 supportingText = "Name is required",
             )
 
+            if (applicableCategories.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Category",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        applicableCategories.forEach { category ->
+                            val selected = category.id == categoryId
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    clickSound()
+                                    categoryId = if (selected) NO_CATEGORY else category.id
+                                },
+                                label = { Text(category.name) },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Date",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable {
+                            clickSound()
+                            showDatePicker = true
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = entryDate.format(
+                            DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.getDefault()),
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "Change",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            TrackMintTextField(
+                value = note,
+                onValueChange = { note = it.take(EntryRules.MAX_NOTE_LENGTH) },
+                label = "Note (optional)",
+                singleLine = false,
+                minLines = 2,
+            )
+
             Spacer(Modifier.height(2.dp))
             PrimaryButton(
                 text = confirmLabel,
                 onClick = {
                     submitted = true
                     if (name.isNotBlank() && parsedAmount != null) {
-                        onConfirm(name.trim(), type, Money.toPlainString(parsedAmount, currency))
+                        onConfirm(
+                            name.trim(),
+                            type,
+                            Money.toPlainString(parsedAmount, currency),
+                            entryDateMillis,
+                            note,
+                            categoryId.takeIf { it > 0 },
+                        )
                     }
                 },
             )
@@ -709,6 +873,32 @@ private fun EntrySheet(
                 showCalculator = false
             },
         )
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = Dates.dateToUtcMillis(entryDate),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { selected ->
+                            entryDateMillis = Dates.dateNoonMillis(Dates.utcMillisToDate(selected))
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text("Set date")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            },
+        ) {
+            DatePicker(state = datePickerState, showModeToggle = false)
+        }
     }
 }
 
@@ -884,3 +1074,6 @@ private fun InvoiceSheet(
         }
     }
 }
+
+/** Sentinel for "no category selected" in saveable sheet state. */
+private const val NO_CATEGORY = -1L
