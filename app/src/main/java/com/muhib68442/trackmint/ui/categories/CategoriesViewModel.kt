@@ -29,14 +29,20 @@ class CategoriesViewModel @Inject constructor(
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
-    fun add(name: String, type: CategoryType) = viewModelScope.launch {
-        runCatching { repository.add(name, type) }
+    fun add(name: String, type: CategoryType, position: Int? = null) = viewModelScope.launch {
+        runCatching { repository.add(name, type, position) }
             .onFailure { _messages.send(it.message ?: "Could not add category") }
     }
 
-    fun update(id: Long, name: String, type: CategoryType) = viewModelScope.launch {
-        runCatching { repository.update(id, name, type) }
-            .onFailure { _messages.send(it.message ?: "Could not update category") }
+    fun update(id: Long, name: String, type: CategoryType, position: Int? = null) =
+        viewModelScope.launch {
+            runCatching { repository.update(id, name, type, position) }
+                .onFailure { _messages.send(it.message ?: "Could not update category") }
+        }
+
+    fun move(id: Long, offset: Int) = viewModelScope.launch {
+        runCatching { repository.move(id, offset) }
+            .onFailure { _messages.send(it.message ?: "Could not reorder categories") }
     }
 
     fun delete(id: Long) = viewModelScope.launch {

@@ -69,6 +69,7 @@ fun CategoryEntity.toDomain(): Category = Category(
     colorHex = colorHex,
     iconKey = iconKey,
     isDefault = isDefault,
+    sortOrder = sortOrder,
 )
 
 fun RecordWithTotals.toDomain(): RecordSummary = RecordSummary(

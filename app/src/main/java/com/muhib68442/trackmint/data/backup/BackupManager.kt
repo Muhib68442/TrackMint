@@ -133,6 +133,7 @@ class BackupManager @Inject constructor(
             val existingCategories = categoryDao.getAll()
             val categoryIds = HashMap<Long, Long>()
             var categoriesAdded = 0
+            var nextCategoryOrder = (existingCategories.maxOfOrNull { it.sortOrder } ?: -1) + 1
 
             document.categories.forEach { category ->
                 val match = existingCategories.firstOrNull {
@@ -148,6 +149,7 @@ class BackupManager @Inject constructor(
                             colorHex = category.colorHex,
                             iconKey = category.iconKey,
                             isDefault = category.isDefault,
+                            sortOrder = nextCategoryOrder++,
                         ),
                     )
                     categoriesAdded++

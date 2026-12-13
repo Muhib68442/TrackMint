@@ -26,4 +26,6 @@ data class Category(
     val colorHex: String?,
     val iconKey: String?,
     val isDefault: Boolean,
+    /** Position in user-facing category lists; ties fall back to name. */
+    val sortOrder: Int = 0,
 )

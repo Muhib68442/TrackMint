@@ -2,6 +2,7 @@ package com.muhib68442.trackmint.di
 
 import android.content.Context
 import androidx.room.Room
+import com.muhib68442.trackmint.data.local.MIGRATION_1_2
 import com.muhib68442.trackmint.data.local.SeedCallback
 import com.muhib68442.trackmint.data.local.TrackMintDatabase
 import com.muhib68442.trackmint.data.local.dao.AppMetaDao
@@ -24,6 +25,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): TrackMintDatabase =
         Room.databaseBuilder(context, TrackMintDatabase::class.java, TrackMintDatabase.NAME)
+            .addMigrations(MIGRATION_1_2)
             .addCallback(SeedCallback)
             .build()
 

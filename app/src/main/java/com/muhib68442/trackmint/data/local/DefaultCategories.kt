@@ -14,5 +14,5 @@ internal object DefaultCategories {
         CategoryEntity(name = "Entertainment", type = 0, colorHex = "#F1C40F", iconKey = "movie", isDefault = true),
         CategoryEntity(name = "Other", type = 0, colorHex = "#7F8C8D", iconKey = "category", isDefault = true),
         CategoryEntity(name = "Income", type = 1, colorHex = "#2ECC71", iconKey = "payments", isDefault = true),
-    )
+    ).mapIndexed { index, category -> category.copy(sortOrder = index) }
 }

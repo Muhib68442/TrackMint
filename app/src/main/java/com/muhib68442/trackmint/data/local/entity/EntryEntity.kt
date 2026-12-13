@@ -19,6 +19,8 @@ data class CategoryEntity(
     @ColumnInfo(name = "color_hex") val colorHex: String? = null,
     @ColumnInfo(name = "icon_key") val iconKey: String? = null,
     @ColumnInfo(name = "is_default") val isDefault: Boolean = false,
+    /** Position in user-facing category lists; ties fall back to name. */
+    @ColumnInfo(name = "sort_order", defaultValue = "0") val sortOrder: Int = 0,
 )
 
 @Entity(

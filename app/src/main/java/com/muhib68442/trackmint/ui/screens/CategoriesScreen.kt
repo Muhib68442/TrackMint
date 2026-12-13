@@ -11,17 +11,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -77,6 +86,7 @@ fun CategoriesScreen(
     val clickSound = rememberClickSound()
 
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    var showReorderSheet by rememberSaveable { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Category?>(null) }
     var deleteTarget by remember { mutableStateOf<Category?>(null) }
 
@@ -92,17 +102,36 @@ fun CategoriesScreen(
                 subtitle = "Group where money goes",
                 onBack = onBack,
                 action = {
-                    IconButton(
-                        onClick = {
-                            clickSound()
-                            showAddSheet = true
-                        },
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = "Add category",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                        if (categories.size > 1) {
+                            IconButton(
+                                onClick = {
+                                    clickSound()
+                                    showReorderSheet = true
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.SwapVert,
+                                    contentDescription = "Reorder categories",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = {
+                                clickSound()
+                                showAddSheet = true
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Add category",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 },
             )
@@ -127,36 +156,27 @@ fun CategoriesScreen(
                 },
             )
         } else {
-            val groups = listOf(
-                "Expenses" to categories.filter { it.type == CategoryType.EXPENSE },
-                "Deposits" to categories.filter { it.type == CategoryType.DEPOSIT },
-                "Any type" to categories.filter { it.type == CategoryType.BOTH },
-            ).filter { it.second.isNotEmpty() }
-
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                groups.forEach { (label, items) ->
-                    item(key = "group-$label") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SectionHeader(label)
-                            TrackMintCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                                items.forEachIndexed { index, category ->
-                                    CategoryRow(
-                                        category = category,
-                                        onEdit = { editTarget = category },
-                                        onDelete = { deleteTarget = category },
+                item(key = "category-order") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader("Entry-form order")
+                        TrackMintCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                            categories.forEachIndexed { index, category ->
+                                CategoryRow(
+                                    category = category,
+                                    onEdit = { editTarget = category },
+                                    onDelete = { deleteTarget = category },
+                                )
+                                if (index != categories.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 18.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                     )
-                                    if (index != items.lastIndex) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(horizontal = 18.dp),
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -171,30 +191,41 @@ fun CategoriesScreen(
             title = "New category",
             initialName = "",
             initialType = CategoryType.EXPENSE,
+            initialSortOrder = categories.size + 1,
             existingNames = categories.map { it.name },
             ignoredName = null,
             confirmLabel = "Create category",
             onDismiss = { showAddSheet = false },
-            onConfirm = { name, type ->
-                viewModel.add(name, type)
+            onConfirm = { name, type, sortOrder ->
+                viewModel.add(name, type, sortOrder - 1)
                 showAddSheet = false
             },
         )
     }
 
     editTarget?.let { category ->
+        val currentPosition = categories.indexOfFirst { it.id == category.id }
         CategorySheet(
             title = "Edit category",
             initialName = category.name,
             initialType = category.type,
+            initialSortOrder = if (currentPosition >= 0) currentPosition + 1 else 1,
             existingNames = categories.map { it.name },
             ignoredName = category.name,
             confirmLabel = "Save changes",
             onDismiss = { editTarget = null },
-            onConfirm = { name, type ->
-                viewModel.update(category.id, name, type)
+            onConfirm = { name, type, sortOrder ->
+                viewModel.update(category.id, name, type, sortOrder - 1)
                 editTarget = null
             },
+        )
+    }
+
+    if (showReorderSheet) {
+        ReorderCategoriesSheet(
+            categories = categories,
+            onMove = { category, offset -> viewModel.move(category.id, offset) },
+            onDismiss = { showReorderSheet = false },
         )
     }
 
@@ -231,20 +262,7 @@ private fun CategoryRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = category.name.take(1).uppercase(),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = accent,
-            )
-        }
+        CategoryAvatar(category = category, accent = accent)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = category.name,
@@ -273,24 +291,193 @@ private fun CategoryRow(
     }
 }
 
+@Composable
+private fun CategoryAvatar(category: Category, accent: Color) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = category.name.take(1).uppercase(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReorderCategoriesSheet(
+    categories: List<Category>,
+    onMove: (Category, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Reorder categories",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "This is the order used by the category picker and filter list.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                categories.forEachIndexed { index, category ->
+                    ReorderRow(
+                        category = category,
+                        position = index,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < categories.lastIndex,
+                        onMoveUp = { onMove(category, -1) },
+                        onMoveDown = { onMove(category, 1) },
+                    )
+                    if (index != categories.lastIndex) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReorderRow(
+    category: Category,
+    position: Int,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+) {
+    val clickSound = rememberClickSound()
+    val accent = categoryColor(category.colorHex) ?: MaterialTheme.colorScheme.primary
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = (position + 1).toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(20.dp),
+        )
+        CategoryAvatar(category = category, accent = accent)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = category.type.label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(
+            onClick = {
+                clickSound()
+                onMoveUp()
+            },
+            enabled = canMoveUp,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowUp,
+                contentDescription = "Move ${category.name} up",
+                tint = if (canMoveUp) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+            )
+        }
+        IconButton(
+            onClick = {
+                clickSound()
+                onMoveDown()
+            },
+            enabled = canMoveDown,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = "Move ${category.name} down",
+                tint = if (canMoveDown) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CategorySheet(
     title: String,
     initialName: String,
     initialType: CategoryType,
+    initialSortOrder: Int,
     existingNames: List<String>,
     ignoredName: String?,
     confirmLabel: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, type: CategoryType) -> Unit,
+    onConfirm: (name: String, type: CategoryType, sortOrder: Int) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
     var type by rememberSaveable(initialType) { mutableStateOf(initialType) }
+    var sortOrder by rememberSaveable(initialSortOrder) {
+        mutableStateOf(initialSortOrder.toString())
+    }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     val error = CategoryRules.validateName(name, existingNames, ignoredName)
+    val sortOrderValue = sortOrder.trim().toIntOrNull()
+    val sortOrderError = when {
+        sortOrderValue == null -> "Enter a whole number"
+        sortOrderValue < 1 -> "Use 1 or a larger number"
+        else -> null
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -350,13 +537,24 @@ private fun CategorySheet(
                 }
             }
 
+            TrackMintTextField(
+                value = sortOrder,
+                onValueChange = { raw ->
+                    sortOrder = raw.filter(Char::isDigit).take(4)
+                },
+                label = "Sort order (1 = first)",
+                keyboardType = KeyboardType.Number,
+                isError = submitted && sortOrderError != null,
+                supportingText = sortOrderError,
+            )
+
             Spacer(Modifier.height(2.dp))
             PrimaryButton(
                 text = confirmLabel,
                 onClick = {
                     submitted = true
-                    if (error == null) {
-                        onConfirm(CategoryRules.normalizeName(name), type)
+                    if (error == null && sortOrderValue != null && sortOrderValue >= 1) {
+                        onConfirm(CategoryRules.normalizeName(name), type, sortOrderValue)
                     }
                 },
             )
