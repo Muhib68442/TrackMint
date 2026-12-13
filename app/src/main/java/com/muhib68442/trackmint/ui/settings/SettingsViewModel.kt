@@ -48,8 +48,4 @@ class SettingsViewModel @Inject constructor(
     fun setDefaultEntryType(type: EntryType) = viewModelScope.launch {
         repository.setDefaultEntryType(type)
     }
-
-    fun setFirstRunCompleted(completed: Boolean) = viewModelScope.launch {
-        repository.setFirstRunCompleted(completed)
-    }
 }

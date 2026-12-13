@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muhib68442.trackmint.core.money.Currency
+import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.domain.model.ThemeMode
 import com.muhib68442.trackmint.ui.components.ConfirmDialog
 import com.muhib68442.trackmint.ui.components.ScreenHeader
@@ -309,10 +310,14 @@ private fun SettingsRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
+    val clickSound = rememberClickSound()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                clickSound()
+                onClick()
+            }
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -367,6 +372,7 @@ private fun CurrencyDialog(
     onSelect: (Currency) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val clickSound = rememberClickSound()
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
@@ -388,7 +394,10 @@ private fun CurrencyDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelect(currency) }
+                            .clickable {
+                                clickSound()
+                                onSelect(currency)
+                            }
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

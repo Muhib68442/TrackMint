@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.muhib68442.trackmint.BuildConfig
 import com.muhib68442.trackmint.R
+import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.ui.components.ScreenHeader
 import com.muhib68442.trackmint.ui.components.TrackMintCard
 
@@ -182,10 +183,14 @@ private fun LinkRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
+    val clickSound = rememberClickSound()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                clickSound()
+                onClick()
+            }
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

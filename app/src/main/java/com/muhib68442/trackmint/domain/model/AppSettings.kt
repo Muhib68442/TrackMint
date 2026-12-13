@@ -12,9 +12,7 @@ data class AppSettings(
     val useDynamicColor: Boolean = false,
     val fontScale: Float = 1f,
     val soundEnabled: Boolean = true,
-    val firstRunCompleted: Boolean = false,
     val defaultEntryType: EntryType = EntryType.EXPENSE,
-    val dateFormat: String = "device",
 ) {
     companion object {
         val Default = AppSettings()

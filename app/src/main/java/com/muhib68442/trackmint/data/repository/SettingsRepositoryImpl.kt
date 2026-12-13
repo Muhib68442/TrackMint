@@ -31,9 +31,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val dynamicColor = booleanPreferencesKey("use_dynamic_color")
         val fontScale = floatPreferencesKey("font_scale")
         val soundEnabled = booleanPreferencesKey("sound_enabled")
-        val firstRun = booleanPreferencesKey("first_run_completed")
         val defaultEntryType = stringPreferencesKey("default_entry_type")
-        val dateFormat = stringPreferencesKey("date_format")
     }
 
     override val settings: Flow<AppSettings> = dataStore.data
@@ -52,11 +50,9 @@ class SettingsRepositoryImpl @Inject constructor(
                 fontScale = (prefs[Keys.fontScale] ?: defaults.fontScale)
                     .coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE),
                 soundEnabled = prefs[Keys.soundEnabled] ?: defaults.soundEnabled,
-                firstRunCompleted = prefs[Keys.firstRun] ?: defaults.firstRunCompleted,
                 defaultEntryType = prefs[Keys.defaultEntryType]
                     ?.let { runCatching { EntryType.valueOf(it) }.getOrNull() }
                     ?: defaults.defaultEntryType,
-                dateFormat = prefs[Keys.dateFormat] ?: defaults.dateFormat,
             )
         }
 
@@ -82,10 +78,6 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setSoundEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.soundEnabled] = enabled }
-    }
-
-    override suspend fun setFirstRunCompleted(completed: Boolean) {
-        dataStore.edit { it[Keys.firstRun] = completed }
     }
 
     override suspend fun setDefaultEntryType(type: EntryType) {

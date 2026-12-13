@@ -813,10 +813,14 @@ private fun SelectableRow(
     label: String,
     onClick: () -> Unit,
 ) {
+    val clickSound = rememberClickSound()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                clickSound()
+                onClick()
+            }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
