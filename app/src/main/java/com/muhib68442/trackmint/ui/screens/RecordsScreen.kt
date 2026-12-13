@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,6 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.muhib68442.trackmint.core.filter.RecordFilter
+import com.muhib68442.trackmint.core.filter.RecordSort
 import com.muhib68442.trackmint.core.money.Money
 import com.muhib68442.trackmint.core.sound.rememberClickSound
 import com.muhib68442.trackmint.domain.model.RecordSummary
@@ -60,6 +64,7 @@ import com.muhib68442.trackmint.ui.components.ConfirmDialog
 import com.muhib68442.trackmint.ui.components.EmptyState
 import com.muhib68442.trackmint.ui.components.PrimaryButton
 import com.muhib68442.trackmint.ui.components.ScreenHeader
+import com.muhib68442.trackmint.ui.components.SearchField
 import com.muhib68442.trackmint.ui.components.TrackMintCard
 import com.muhib68442.trackmint.ui.components.TrackMintTextField
 import com.muhib68442.trackmint.ui.records.RecordsEvent
@@ -80,6 +85,13 @@ fun RecordsScreen(
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<RecordSummary?>(null) }
     var deleteTarget by remember { mutableStateOf<RecordSummary?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf(RecordSort.UPDATED) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+
+    val visibleRecords = remember(state.records, searchQuery, sort) {
+        RecordFilter.filterAndSort(state.records, searchQuery, sort)
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -98,11 +110,54 @@ fun RecordsScreen(
         topBar = {
             ScreenHeader(
                 title = "Records",
-                subtitle = if (state.records.isEmpty()) {
-                    "Your money containers"
-                } else {
-                    val total = state.records.sumOf { it.remainingMinor }
-                    "${state.records.size} records · ${Money.format(total, state.currency)} left"
+                subtitle = when {
+                    state.records.isEmpty() -> "Your money containers"
+                    searchQuery.isNotBlank() -> "${visibleRecords.size} of ${state.records.size} records"
+                    else -> {
+                        val total = state.records.sumOf { it.remainingMinor }
+                        "${state.records.size} records · ${Money.format(total, state.currency)} left"
+                    }
+                },
+                action = {
+                    if (state.records.isNotEmpty()) {
+                        Box {
+                            IconButton(
+                                onClick = {
+                                    clickSound()
+                                    sortMenuOpen = true
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.SwapVert,
+                                    contentDescription = "Sort records",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = sortMenuOpen,
+                                onDismissRequest = { sortMenuOpen = false },
+                            ) {
+                                RecordSort.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option.label) },
+                                        trailingIcon = {
+                                            if (option == sort) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            sort = option
+                                            sortMenuOpen = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 },
             )
         },
@@ -152,14 +207,41 @@ fun RecordsScreen(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(state.records, key = { it.id }) { record ->
-                    RecordCard(
-                        record = record,
-                        state = state,
-                        onClick = { onRecordClick(record.id) },
-                        onRename = { renameTarget = record },
-                        onDelete = { deleteTarget = record },
+                item(key = "search") {
+                    SearchField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = "Search records",
                     )
+                }
+                if (visibleRecords.isEmpty()) {
+                    item(key = "no-matches") {
+                        EmptyState(
+                            title = "No matching records",
+                            message = "Try a different name or note, or clear the search.",
+                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            action = {
+                                if (searchQuery.isNotEmpty()) {
+                                    Spacer(Modifier.height(10.dp))
+                                    PrimaryButton(
+                                        text = "Clear search",
+                                        onClick = { searchQuery = "" },
+                                        modifier = Modifier.fillMaxWidth(0.7f),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    items(visibleRecords, key = { it.id }) { record ->
+                        RecordCard(
+                            record = record,
+                            state = state,
+                            onClick = { onRecordClick(record.id) },
+                            onRename = { renameTarget = record },
+                            onDelete = { deleteTarget = record },
+                        )
+                    }
                 }
             }
         }
@@ -196,7 +278,7 @@ fun RecordsScreen(
     deleteTarget?.let { target ->
         ConfirmDialog(
             title = "Delete record?",
-            message = "\"${target.name}\" and all of its entries will be permanently deleted.",
+            message = "\"${target.name}\" and all of its entries will be deleted. You can undo right after.",
             onConfirm = {
                 viewModel.delete(target.id)
                 deleteTarget = null

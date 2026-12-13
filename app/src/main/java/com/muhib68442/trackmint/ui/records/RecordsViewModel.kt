@@ -3,7 +3,9 @@ package com.muhib68442.trackmint.ui.records
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.muhib68442.trackmint.core.money.Currency
+import com.muhib68442.trackmint.data.undo.UndoManager
 import com.muhib68442.trackmint.domain.model.RecordSummary
+import com.muhib68442.trackmint.domain.model.Undoable
 import com.muhib68442.trackmint.domain.repository.RecordRepository
 import com.muhib68442.trackmint.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +32,7 @@ sealed interface RecordsEvent {
 @HiltViewModel
 class RecordsViewModel @Inject constructor(
     private val recordRepository: RecordRepository,
+    private val undoManager: UndoManager,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
@@ -64,8 +67,13 @@ class RecordsViewModel @Inject constructor(
     }
 
     fun delete(id: Long) = viewModelScope.launch {
+        val snapshot = recordRepository.snapshot(id)
         runCatching { recordRepository.delete(id) }
-            .onSuccess { _events.send(RecordsEvent.Message("Record deleted")) }
+            .onSuccess {
+                if (snapshot != null) {
+                    undoManager.offer(Undoable.RecordDeleted(snapshot))
+                }
+            }
             .onFailure { _events.send(RecordsEvent.Message(it.message ?: "Could not delete record")) }
     }
 }

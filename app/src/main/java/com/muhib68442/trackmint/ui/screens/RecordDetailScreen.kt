@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,25 +35,37 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -86,6 +99,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muhib68442.trackmint.core.calc.ExpressionCalculator
 import com.muhib68442.trackmint.core.entry.EntryRules
+import com.muhib68442.trackmint.core.filter.EntryFilter
+import com.muhib68442.trackmint.core.filter.EntrySort
+import com.muhib68442.trackmint.core.filter.EntryTypeFilter
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
 import com.muhib68442.trackmint.core.share.InvoiceFormatter
@@ -99,6 +115,7 @@ import com.muhib68442.trackmint.ui.components.CalculatorDialog
 import com.muhib68442.trackmint.ui.components.ConfirmDialog
 import com.muhib68442.trackmint.ui.components.EmptyState
 import com.muhib68442.trackmint.ui.components.PrimaryButton
+import com.muhib68442.trackmint.ui.components.SearchField
 import com.muhib68442.trackmint.ui.components.SecondaryButton
 import com.muhib68442.trackmint.ui.components.SectionHeader
 import com.muhib68442.trackmint.ui.components.TrackMintCard
@@ -129,6 +146,13 @@ fun RecordDetailScreen(
     var deleteEntryTarget by remember { mutableStateOf<Entry?>(null) }
     var showDeleteRecordDialog by rememberSaveable { mutableStateOf(false) }
     var showShareSheet by rememberSaveable { mutableStateOf(false) }
+    var entryQuery by rememberSaveable { mutableStateOf("") }
+    var typeFilter by rememberSaveable { mutableStateOf(EntryTypeFilter.ALL) }
+    var categoryFilter by rememberSaveable { mutableLongStateOf(NO_CATEGORY) }
+    var entrySort by rememberSaveable { mutableStateOf(EntrySort.NEWEST) }
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
+    var showSortDialog by rememberSaveable { mutableStateOf(false) }
+    var showCategoryDialog by rememberSaveable { mutableStateOf(false) }
 
     val invoiceText = remember(state.record, state.entries, state.totals, state.currency) {
         val record = state.record ?: return@remember ""
@@ -158,6 +182,24 @@ fun RecordDetailScreen(
         state.categories.associate { it.id to it.name }
     }
 
+    val visibleEntries = remember(
+        state.entries,
+        entryQuery,
+        typeFilter,
+        categoryFilter,
+        entrySort,
+        categoryNames,
+    ) {
+        EntryFilter.filterAndSort(
+            entries = state.entries,
+            query = entryQuery,
+            type = typeFilter,
+            categoryId = categoryFilter.takeIf { it > 0 },
+            categoryNames = categoryNames,
+            sort = entrySort,
+        )
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -176,6 +218,24 @@ fun RecordDetailScreen(
                 canShare = state.record != null && state.entries.isNotEmpty(),
                 onShare = { showShareSheet = true },
                 onDelete = { showDeleteRecordDialog = true },
+                searchVisible = searchVisible,
+                sort = entrySort,
+                typeFilter = typeFilter,
+                categoryLabel = if (categoryFilter > 0) {
+                    categoryNames[categoryFilter] ?: "Category"
+                } else {
+                    "All"
+                },
+                controlsActive = categoryFilter > 0 ||
+                    searchVisible ||
+                    typeFilter != EntryTypeFilter.ALL,
+                onSearch = {
+                    searchVisible = !searchVisible
+                    if (!searchVisible) entryQuery = ""
+                },
+                onSort = { showSortDialog = true },
+                onCategory = { showCategoryDialog = true },
+                onType = { typeFilter = it },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -226,14 +286,46 @@ fun RecordDetailScreen(
             ) {
                 item { TotalsHero(state) }
                 item { SectionHeader("Entries") }
-                items(state.entries, key = { it.id }) { entry ->
-                    EntryCard(
-                        entry = entry,
-                        currency = state.currency,
-                        categoryName = entry.categoryId?.let(categoryNames::get),
-                        onClick = { editTarget = entry },
-                        onDelete = { deleteEntryTarget = entry },
-                    )
+                if (searchVisible) {
+                    item(key = "entry-search") {
+                        SearchField(
+                            value = entryQuery,
+                            onValueChange = { entryQuery = it },
+                            placeholder = "Search entries",
+                        )
+                    }
+                }
+                if (visibleEntries.isEmpty()) {
+                    item(key = "no-entry-matches") {
+                        EmptyState(
+                            title = "No matching entries",
+                            message = "Adjust the search or filters to see more.",
+                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            action = {
+                                Spacer(Modifier.height(10.dp))
+                                PrimaryButton(
+                                    text = "Clear filters",
+                                    onClick = {
+                                        entryQuery = ""
+                                        typeFilter = EntryTypeFilter.ALL
+                                        categoryFilter = NO_CATEGORY
+                                        entrySort = EntrySort.NEWEST
+                                    },
+                                    modifier = Modifier.fillMaxWidth(0.7f),
+                                )
+                            },
+                        )
+                    }
+                } else {
+                    items(visibleEntries, key = { it.id }) { entry ->
+                        EntryCard(
+                            entry = entry,
+                            currency = state.currency,
+                            categoryName = entry.categoryId?.let(categoryNames::get),
+                            onClick = { editTarget = entry },
+                            onDelete = { deleteEntryTarget = entry },
+                        )
+                    }
                 }
             }
         }
@@ -284,7 +376,7 @@ fun RecordDetailScreen(
     deleteEntryTarget?.let { entry ->
         ConfirmDialog(
             title = "Delete entry?",
-            message = "\"${entry.name}\" will be removed from this record.",
+            message = "\"${entry.name}\" will be removed from this record. You can undo right after.",
             onConfirm = {
                 viewModel.deleteEntry(entry.id)
                 deleteEntryTarget = null
@@ -296,12 +388,35 @@ fun RecordDetailScreen(
     if (showDeleteRecordDialog) {
         ConfirmDialog(
             title = "Delete record?",
-            message = "This record and all of its entries will be permanently deleted.",
+            message = "This record and all of its entries will be deleted. You can undo right after.",
             onConfirm = {
                 showDeleteRecordDialog = false
                 viewModel.deleteRecord()
             },
             onDismiss = { showDeleteRecordDialog = false },
+        )
+    }
+
+    if (showSortDialog) {
+        EntrySortDialog(
+            sort = entrySort,
+            onSelect = {
+                entrySort = it
+                showSortDialog = false
+            },
+            onDismiss = { showSortDialog = false },
+        )
+    }
+
+    if (showCategoryDialog) {
+        EntryCategoryDialog(
+            categories = state.categories,
+            selectedCategoryId = categoryFilter.takeIf { it > 0 },
+            onSelect = {
+                categoryFilter = it ?: NO_CATEGORY
+                showCategoryDialog = false
+            },
+            onDismiss = { showCategoryDialog = false },
         )
     }
 
@@ -335,6 +450,15 @@ private fun RecordHeader(
     canShare: Boolean,
     onShare: () -> Unit,
     onDelete: () -> Unit,
+    searchVisible: Boolean,
+    sort: EntrySort,
+    typeFilter: EntryTypeFilter,
+    categoryLabel: String,
+    controlsActive: Boolean,
+    onSearch: () -> Unit,
+    onSort: () -> Unit,
+    onCategory: () -> Unit,
+    onType: (EntryTypeFilter) -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -387,6 +511,17 @@ private fun RecordHeader(
                 tint = MaterialTheme.trackMintColors.danger,
             )
         }
+        RecordOptionsMenu(
+            searchVisible = searchVisible,
+            sort = sort,
+            typeFilter = typeFilter,
+            categoryLabel = categoryLabel,
+            controlsActive = controlsActive,
+            onSearch = onSearch,
+            onSort = onSort,
+            onCategory = onCategory,
+            onType = onType,
+        )
     }
 }
 
@@ -485,6 +620,209 @@ private fun HeroStat(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+private fun RecordOptionsMenu(
+    searchVisible: Boolean,
+    sort: EntrySort,
+    typeFilter: EntryTypeFilter,
+    categoryLabel: String,
+    controlsActive: Boolean,
+    onSearch: () -> Unit,
+    onSort: () -> Unit,
+    onCategory: () -> Unit,
+    onType: (EntryTypeFilter) -> Unit,
+) {
+    val clickSound = rememberClickSound()
+    var menuOpen by remember { mutableStateOf(false) }
+    var showTypes by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(
+            onClick = {
+                clickSound()
+                showTypes = false
+                menuOpen = true
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = "Entry options",
+                tint = if (controlsActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = {
+                menuOpen = false
+                showTypes = false
+            },
+        ) {
+            if (showTypes) {
+                DropdownMenuItem(
+                    text = { Text("Type") },
+                    leadingIcon = {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    },
+                    onClick = { showTypes = false },
+                )
+                HorizontalDivider()
+                EntryTypeFilter.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.label) },
+                        trailingIcon = {
+                            if (option == typeFilter) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
+                        onClick = {
+                            menuOpen = false
+                            showTypes = false
+                            onType(option)
+                        },
+                    )
+                }
+            } else {
+                DropdownMenuItem(
+                    text = { Text(if (searchVisible) "Hide search" else "Search") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Search, contentDescription = null)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onSearch()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Sort · ${sort.label}") },
+                    leadingIcon = {
+                        Icon(Icons.Filled.SwapVert, contentDescription = null)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onSort()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Category · $categoryLabel") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.FilterList, contentDescription = null)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onCategory()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Type · ${typeFilter.label}") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Category, contentDescription = null)
+                    },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = { showTypes = true },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntrySortDialog(
+    sort: EntrySort,
+    onSelect: (EntrySort) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text("Sort entries", fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                EntrySort.entries.forEach { option ->
+                    SelectableRow(
+                        selected = option == sort,
+                        label = option.label,
+                        onClick = { onSelect(option) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        },
+    )
+}
+
+@Composable
+private fun EntryCategoryDialog(
+    categories: List<Category>,
+    selectedCategoryId: Long?,
+    onSelect: (Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text("Filter by category", fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                SelectableRow(
+                    selected = selectedCategoryId == null,
+                    label = "All categories",
+                    onClick = { onSelect(null) },
+                )
+                categories.forEach { category ->
+                    SelectableRow(
+                        selected = selectedCategoryId == category.id,
+                        label = category.name,
+                        onClick = { onSelect(category.id) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        },
+    )
+}
+
+@Composable
+private fun SelectableRow(
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

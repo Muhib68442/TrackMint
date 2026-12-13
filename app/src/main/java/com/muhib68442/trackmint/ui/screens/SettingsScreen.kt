@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ImportExport
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +54,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.domain.model.ThemeMode
+import com.muhib68442.trackmint.ui.components.ConfirmDialog
 import com.muhib68442.trackmint.ui.components.ScreenHeader
 import com.muhib68442.trackmint.ui.components.SectionHeader
 import com.muhib68442.trackmint.ui.components.TrackMintCard
@@ -69,6 +71,7 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var showCurrencyDialog by remember { mutableStateOf(false) }
+    var pendingCurrency by remember { mutableStateOf<Currency?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -244,11 +247,29 @@ fun SettingsScreen(
     if (showCurrencyDialog) {
         CurrencyDialog(
             selected = settings.currency,
-            onSelect = {
-                viewModel.setCurrency(it)
+            onSelect = { currency ->
                 showCurrencyDialog = false
+                if (currency != settings.currency) {
+                    pendingCurrency = currency
+                }
             },
             onDismiss = { showCurrencyDialog = false },
+        )
+    }
+
+    pendingCurrency?.let { currency ->
+        ConfirmDialog(
+            title = "Change to ${currency.code}?",
+            message = "Amounts you already entered are not converted. " +
+                "They will keep their current numbers and simply display with the new symbol.",
+            confirmLabel = "Change currency",
+            danger = false,
+            icon = Icons.Outlined.SwapHoriz,
+            onConfirm = {
+                viewModel.setCurrency(currency)
+                pendingCurrency = null
+            },
+            onDismiss = { pendingCurrency = null },
         )
     }
 }

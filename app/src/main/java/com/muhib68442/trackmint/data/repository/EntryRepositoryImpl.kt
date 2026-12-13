@@ -7,6 +7,7 @@ import com.muhib68442.trackmint.data.local.dao.EntryDao
 import com.muhib68442.trackmint.data.local.dao.RecordDao
 import com.muhib68442.trackmint.data.local.entity.EntryEntity
 import com.muhib68442.trackmint.data.mapper.toDomain
+import com.muhib68442.trackmint.data.mapper.toEntity
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.EntryType
 import com.muhib68442.trackmint.domain.model.RecordTotals
@@ -91,6 +92,13 @@ class EntryRepositoryImpl @Inject constructor(
             val existing = entryDao.getById(id) ?: return@withTransaction
             entryDao.deleteById(id)
             recordDao.touch(existing.recordId, System.currentTimeMillis())
+        }
+    }
+
+    override suspend fun restore(entry: Entry) {
+        db.withTransaction {
+            entryDao.insert(entry.toEntity())
+            recordDao.touch(entry.recordId, System.currentTimeMillis())
         }
     }
 

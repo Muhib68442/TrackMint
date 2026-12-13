@@ -46,3 +46,22 @@ data class RecordTotals(
 ) {
     val remainingMinor: Long get() = depositMinor - expenseMinor
 }
+
+/** Everything needed to bring a deleted record back exactly as it was. */
+data class RecordSnapshot(
+    val record: Record,
+    val entries: List<Entry>,
+)
+
+/** A recent deletion that can still be reversed from a snackbar. */
+sealed interface Undoable {
+    val label: String
+
+    data class EntryDeleted(val entry: Entry) : Undoable {
+        override val label: String = "Entry deleted"
+    }
+
+    data class RecordDeleted(val snapshot: RecordSnapshot) : Undoable {
+        override val label: String = "Record deleted"
+    }
+}

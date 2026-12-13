@@ -1,9 +1,14 @@
 package com.muhib68442.trackmint.data.repository
 
+import androidx.room.withTransaction
+import com.muhib68442.trackmint.data.local.TrackMintDatabase
+import com.muhib68442.trackmint.data.local.dao.EntryDao
 import com.muhib68442.trackmint.data.local.dao.RecordDao
 import com.muhib68442.trackmint.data.local.entity.RecordEntity
 import com.muhib68442.trackmint.data.mapper.toDomain
+import com.muhib68442.trackmint.data.mapper.toEntity
 import com.muhib68442.trackmint.domain.model.Record
+import com.muhib68442.trackmint.domain.model.RecordSnapshot
 import com.muhib68442.trackmint.domain.model.RecordSummary
 import com.muhib68442.trackmint.domain.repository.RecordRepository
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +18,9 @@ import javax.inject.Singleton
 
 @Singleton
 class RecordRepositoryImpl @Inject constructor(
+    private val db: TrackMintDatabase,
     private val recordDao: RecordDao,
+    private val entryDao: EntryDao,
 ) : RecordRepository {
 
     override val records: Flow<List<RecordSummary>> =
@@ -48,6 +55,17 @@ class RecordRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: Long) {
         recordDao.deleteById(id)
+    }
+
+    override suspend fun snapshot(id: Long): RecordSnapshot? = db.withTransaction {
+        val record = recordDao.getById(id)?.toDomain() ?: return@withTransaction null
+        val entries = entryDao.getForRecord(id).map { it.toDomain() }
+        RecordSnapshot(record, entries)
+    }
+
+    override suspend fun restore(snapshot: RecordSnapshot) = db.withTransaction {
+        recordDao.insert(snapshot.record.toEntity())
+        snapshot.entries.forEach { entry -> entryDao.insert(entry.toEntity()) }
     }
 
     private fun requireName(name: String): String {

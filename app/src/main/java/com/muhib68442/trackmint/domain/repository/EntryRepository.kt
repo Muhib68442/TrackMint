@@ -31,4 +31,7 @@ interface EntryRepository {
     )
 
     suspend fun delete(id: Long)
+
+    /** Re-inserts an entry with its original id and metadata after an undo. */
+    suspend fun restore(entry: Entry)
 }

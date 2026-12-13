@@ -5,11 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.muhib68442.trackmint.core.money.Currency
 import com.muhib68442.trackmint.core.money.Money
+import com.muhib68442.trackmint.data.undo.UndoManager
 import com.muhib68442.trackmint.domain.model.Category
 import com.muhib68442.trackmint.domain.model.Entry
 import com.muhib68442.trackmint.domain.model.EntryType
 import com.muhib68442.trackmint.domain.model.Record
+import com.muhib68442.trackmint.domain.model.RecordSnapshot
 import com.muhib68442.trackmint.domain.model.RecordTotals
+import com.muhib68442.trackmint.domain.model.Undoable
 import com.muhib68442.trackmint.domain.repository.CategoryRepository
 import com.muhib68442.trackmint.domain.repository.EntryRepository
 import com.muhib68442.trackmint.domain.repository.RecordRepository
@@ -46,6 +49,7 @@ class RecordDetailViewModel @Inject constructor(
     private val recordRepository: RecordRepository,
     private val entryRepository: EntryRepository,
     private val categoryRepository: CategoryRepository,
+    private val undoManager: UndoManager,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
@@ -144,13 +148,26 @@ class RecordDetailViewModel @Inject constructor(
     }
 
     fun deleteEntry(id: Long) = viewModelScope.launch {
+        val entry = state.value.entries.firstOrNull { it.id == id }
         runCatching { entryRepository.delete(id) }
+            .onSuccess {
+                if (entry != null) undoManager.offer(Undoable.EntryDeleted(entry))
+            }
             .onFailure { _events.send(RecordDetailEvent.Message(it.message ?: "Could not delete entry")) }
     }
 
     fun deleteRecord() = viewModelScope.launch {
+        val record = state.value.record
+        val entries = state.value.entries
         runCatching { recordRepository.delete(recordId) }
-            .onSuccess { _events.send(RecordDetailEvent.RecordDeleted) }
+            .onSuccess {
+                if (record != null) {
+                    undoManager.offer(
+                        Undoable.RecordDeleted(RecordSnapshot(record, entries)),
+                    )
+                }
+                _events.send(RecordDetailEvent.RecordDeleted)
+            }
             .onFailure { _events.send(RecordDetailEvent.Message(it.message ?: "Could not delete record")) }
     }
 }

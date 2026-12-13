@@ -20,14 +20,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -44,13 +52,34 @@ import com.muhib68442.trackmint.ui.screens.RecordDetailScreen
 import com.muhib68442.trackmint.ui.screens.RecordsScreen
 import com.muhib68442.trackmint.ui.screens.SettingsScreen
 import com.muhib68442.trackmint.ui.screens.StatisticsScreen
+import com.muhib68442.trackmint.ui.undo.UndoViewModel
 
 @Composable
-fun TrackMintRoot() {
+fun TrackMintRoot(
+    undoViewModel: UndoViewModel = hiltViewModel(),
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isTopLevel = TopLevelDestination.all.any { it.route == currentRoute }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val pendingUndo by undoViewModel.pending.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingUndo) {
+        val item = pendingUndo ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = item.label,
+            actionLabel = "Undo",
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            if (!undoViewModel.undo()) {
+                snackbarHostState.showSnackbar("Could not undo")
+            }
+        } else {
+            undoViewModel.clear()
+        }
+    }
 
     val navigateToTopLevel: (TopLevelDestination) -> Unit = { destination ->
         navController.navigate(destination.route) {
@@ -64,6 +93,7 @@ fun TrackMintRoot() {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (isTopLevel) {
                 FloatingNavBar(

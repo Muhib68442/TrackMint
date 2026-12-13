@@ -23,7 +23,32 @@ fun RecordEntity.toDomain(): Record = Record(
     isArchived = isArchived,
 )
 
+fun Record.toEntity(): RecordEntity = RecordEntity(
+    id = id,
+    name = name,
+    note = note,
+    colorTag = colorTag,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    sortOrder = sortOrder,
+    isArchived = isArchived,
+)
+
 fun EntryEntity.toDomain(): Entry = Entry(
+    id = id,
+    recordId = recordId,
+    name = name,
+    type = type,
+    amountMinor = amountMinor,
+    categoryId = categoryId,
+    entryDate = entryDate,
+    note = note,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    sortOrder = sortOrder,
+)
+
+fun Entry.toEntity(): EntryEntity = EntryEntity(
     id = id,
     recordId = recordId,
     name = name,

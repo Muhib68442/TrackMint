@@ -23,6 +23,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE id = :id")
     suspend fun getById(id: Long): EntryEntity?
 
+    @Query("SELECT * FROM entries WHERE record_id = :recordId")
+    suspend fun getForRecord(recordId: Long): List<EntryEntity>
+
     @Query("SELECT COALESCE(MAX(sort_order), -1) FROM entries WHERE record_id = :recordId")
     suspend fun maxSortOrder(recordId: Long): Int
 

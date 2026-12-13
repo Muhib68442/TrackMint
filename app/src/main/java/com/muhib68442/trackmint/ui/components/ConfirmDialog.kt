@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     confirmLabel: String = "Delete",
     danger: Boolean = true,
+    icon: ImageVector = Icons.Outlined.DeleteOutline,
 ) {
     val accent = if (danger) {
         MaterialTheme.trackMintColors.danger
@@ -56,7 +58,7 @@ fun ConfirmDialog(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
+                    imageVector = icon,
                     contentDescription = null,
                     tint = accent,
                 )
