@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TrackMint</string>
+    <string name="shortcut_new_record_short">New record</string>
+    <string name="shortcut_new_record_long">Create a new record</string>
 </resources>

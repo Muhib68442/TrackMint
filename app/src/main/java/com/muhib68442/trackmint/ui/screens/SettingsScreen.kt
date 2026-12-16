@@ -133,12 +133,13 @@ fun SettingsScreen(
                                 )
                             }
 
-                            ToggleRow(
-                                title = "Tap sounds",
-                                subtitle = "Play a soft click on buttons and navigation.",
-                                checked = settings.soundEnabled,
-                                onCheckedChange = { viewModel.setSoundEnabled(it) },
-                            )
+                            // Tap sound is intentionally fixed on (no settings toggle for now).
+                            // ToggleRow(
+                            //     title = "Tap sounds",
+                            //     subtitle = "Play a soft click on buttons and navigation.",
+                            //     checked = settings.soundEnabled,
+                            //     onCheckedChange = { viewModel.setSoundEnabled(it) },
+                            // )
 
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(

@@ -76,6 +76,8 @@ import com.muhib68442.trackmint.ui.theme.trackMintColors
 @Composable
 fun RecordsScreen(
     onRecordClick: (Long) -> Unit,
+    startNewRecord: Boolean = false,
+    onNewRecordHandled: () -> Unit = {},
     viewModel: RecordsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -91,6 +93,13 @@ fun RecordsScreen(
 
     val visibleRecords = remember(state.records, searchQuery, sort) {
         RecordFilter.filterAndSort(state.records, searchQuery, sort)
+    }
+
+    LaunchedEffect(startNewRecord) {
+        if (startNewRecord) {
+            showAddSheet = true
+            onNewRecordHandled()
+        }
     }
 
     LaunchedEffect(Unit) {

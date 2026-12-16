@@ -3,7 +3,6 @@ package com.muhib68442.trackmint.ui.screens
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -71,20 +70,12 @@ fun AboutScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                    Icon(
+                        painter = painterResource(R.drawable.ic_trackmint_logo),
+                        contentDescription = null,
                         modifier = Modifier.size(56.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_trackmint_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(34.dp),
-                                tint = Color.Unspecified,
-                            )
-                        }
-                    }
+                        tint = Color.Unspecified,
+                    )
                     Column {
                         Text(
                             text = "TrackMint",

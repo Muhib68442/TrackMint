@@ -56,6 +56,8 @@ import com.muhib68442.trackmint.ui.undo.UndoViewModel
 
 @Composable
 fun TrackMintRoot(
+    startNewRecord: Boolean = false,
+    onNewRecordHandled: () -> Unit = {},
     undoViewModel: UndoViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
@@ -78,6 +80,18 @@ fun TrackMintRoot(
             }
         } else {
             undoViewModel.clear()
+        }
+    }
+
+    LaunchedEffect(startNewRecord) {
+        if (startNewRecord) {
+            navController.navigate(TopLevelDestination.Records.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
         }
     }
 
@@ -137,6 +151,8 @@ fun TrackMintRoot(
                     onRecordClick = { recordId ->
                         navController.navigate(Routes.recordDetail(recordId))
                     },
+                    startNewRecord = startNewRecord,
+                    onNewRecordHandled = onNewRecordHandled,
                 )
             }
             composable(

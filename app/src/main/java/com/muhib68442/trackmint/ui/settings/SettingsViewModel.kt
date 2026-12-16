@@ -41,9 +41,10 @@ class SettingsViewModel @Inject constructor(
         repository.setFontScale(scale)
     }
 
-    fun setSoundEnabled(enabled: Boolean) = viewModelScope.launch {
-        repository.setSoundEnabled(enabled)
-    }
+    // Tap sound is intentionally fixed on (no settings toggle for now).
+    // fun setSoundEnabled(enabled: Boolean) = viewModelScope.launch {
+    //     repository.setSoundEnabled(enabled)
+    // }
 
     fun setDefaultEntryType(type: EntryType) = viewModelScope.launch {
         repository.setDefaultEntryType(type)
