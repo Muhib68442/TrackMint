@@ -2,66 +2,31 @@
 
 ## 1. Principles
 
-1. **SQLite is the source of truth.** No `localStorage`, no JSON file as primary
-   storage.
-2. **Stable integer primary keys**, never names. Renaming a record cannot break
-   relations.
-3. **Amounts are integers in minor units** (e.g., cents/paisa) to avoid floating
-   point errors. Formatting is a presentation concern.
-4. **Foreign keys with cascade delete** so deleting a record removes its entries.
-5. **Timestamps** (`createdAt`, `updatedAt`) on every row.
-6. **`entryDate`** is separate from `createdAt` so users can backdate entries.
-7. **`schemaVersion`** stored in `app_meta` for backup/restore clarity.
-8. **WAL mode** enabled for reliability and performance.
-9. All multi-table writes use `@Transaction`.
+1. SQLite through Room is the source of truth.
+2. Records, entries, and categories use stable integer primary keys.
+3. Amounts are integers in currency minor units; never floating point.
+4. Foreign keys cascade entries on record delete and set `category_id` to null
+   on category delete.
+5. `createdAt` and `updatedAt` are stored on records and entries.
+6. `entryDate` is separate from `createdAt` so users can backdate entries.
+7. `app_meta` stores `schema_version`; backup JSON carries its own
+   `schemaVersion`.
+8. Multi-row writes use Room `withTransaction`.
 
-## 2. Entity relationship
+## 2. Schema version
 
-```
-┌────────────────────┐         ┌────────────────────┐
-│      records       │ 1     N │      entries       │
-├────────────────────┤◄────────┤────────────────────┤
-│ id (PK)            │         │ id (PK)            │
-│ name               │         │ recordId (FK)      │
-│ note               │         │ name               │
-│ colorTag           │         │ type (0/1)         │
-│ createdAt          │         │ amountMinor        │
-│ updatedAt          │         │ categoryId (FK?)   │
-│ sortOrder          │         │ entryDate          │
-│ isArchived         │         │ note               │
-└────────────────────┘         │ createdAt          │
-                               │ updatedAt          │
-                               │ sortOrder          │
-                               └─────────┬──────────┘
-                                         │ N
-                                         │ 1
-                               ┌─────────▼──────────┐
-                               │     categories     │
-                               ├────────────────────┤
-                               │ id (PK)            │
-                               │ name               │
-                               │ type (expense/...) │
-                               │ colorHex           │
-                               │ iconKey            │
-                               │ isDefault          │
-                               └────────────────────┘
+- Current database version: **2** (`TrackMintDatabase.SCHEMA_VERSION = 2`).
+- Version 1 was the initial schema.
+- `MIGRATION_1_2` adds `categories.sort_order`, seeds a canonical order for
+  default categories, appends custom categories alphabetically, and updates
+  `app_meta.schema_version` to `2`.
+- Migration is registered in `DatabaseModule`.
+- Room schemas are committed at `app/schemas/.../1.json` and `2.json`.
+- There is no automated Room migration test yet.
 
-┌────────────────────┐
-│      app_meta      │
-├────────────────────┤
-│ key (PK)           │
-│ value              │
-└────────────────────┘
-```
-
-Settings live in **DataStore**, not SQLite (see §9). `app_meta` stores
-database/backup metadata only.
-
-## 3. DDL
+## 3. Tables and indexes
 
 ```sql
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE records (
     id          INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     name        TEXT    NOT NULL,
@@ -69,44 +34,42 @@ CREATE TABLE records (
     color_tag   TEXT,
     created_at  INTEGER NOT NULL,
     updated_at  INTEGER NOT NULL,
-    sort_order  INTEGER NOT NULL DEFAULT 0,
-    is_archived INTEGER NOT NULL DEFAULT 0
+    sort_order  INTEGER NOT NULL,
+    is_archived INTEGER NOT NULL
 );
-
 CREATE INDEX index_records_name ON records(name);
-CREATE INDEX index_records_archived ON records(is_archived);
+CREATE INDEX index_records_is_archived ON records(is_archived);
 
 CREATE TABLE categories (
     id          INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     name        TEXT    NOT NULL,
-    type        INTEGER NOT NULL DEFAULT 0,  -- 0 = expense, 1 = deposit, 2 = both
+    type        INTEGER NOT NULL,
     color_hex   TEXT,
     icon_key    TEXT,
-    is_default  INTEGER NOT NULL DEFAULT 0
+    is_default  INTEGER NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0
 );
-
 CREATE INDEX index_categories_type ON categories(type);
 
 CREATE TABLE entries (
     id           INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     record_id    INTEGER NOT NULL,
     name         TEXT    NOT NULL,
-    type         INTEGER NOT NULL,            -- 0 = expense, 1 = deposit
-    amount_minor INTEGER NOT NULL,            -- > 0, currency minor units
+    type         INTEGER NOT NULL,
+    amount_minor INTEGER NOT NULL,
     category_id  INTEGER,
-    entry_date   INTEGER NOT NULL,            -- epoch millis (local date at noon)
+    entry_date   INTEGER NOT NULL,
     note         TEXT,
     created_at   INTEGER NOT NULL,
     updated_at   INTEGER NOT NULL,
-    sort_order   INTEGER NOT NULL DEFAULT 0,
+    sort_order   INTEGER NOT NULL,
     FOREIGN KEY(record_id)   REFERENCES records(id)    ON DELETE CASCADE,
     FOREIGN KEY(category_id) REFERENCES categories(id) ON DELETE SET NULL
 );
-
 CREATE INDEX index_entries_record_id ON entries(record_id);
 CREATE INDEX index_entries_entry_date ON entries(entry_date);
 CREATE INDEX index_entries_category_id ON entries(category_id);
-CREATE INDEX index_entries_record_date ON entries(record_id, entry_date);
+CREATE INDEX index_entries_record_id_entry_date ON entries(record_id, entry_date);
 
 CREATE TABLE app_meta (
     key   TEXT PRIMARY KEY NOT NULL,
@@ -114,245 +77,109 @@ CREATE TABLE app_meta (
 );
 ```
 
-> Room generates equivalent DDL from entities. The SQL above is the reference
-> for reviews and manual inspection.
+`is_archived` exists on `records` but there is no archive UI in v2.0.
 
-## 4. Kotlin entities (reference)
+## 4. Entity definitions
 
-```kotlin
-@Entity(tableName = "records")
-data class RecordEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
-    val note: String? = null,
-    @ColumnInfo(name = "color_tag") val colorTag: String? = null,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "sort_order") val sortOrder: Int = 0,
-    @ColumnInfo(name = "is_archived") val isArchived: Boolean = false
-)
+Entities live in `app/src/main/java/com/muhib68442/trackmint/data/local/entity/`:
 
-@Entity(
-    tableName = "entries",
-    foreignKeys = [
-        ForeignKey(
-            entity = RecordEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["record_id"],
-            onDelete = ForeignKey.CASCADE
-        ),
-        ForeignKey(
-            entity = CategoryEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["category_id"],
-            onDelete = ForeignKey.SET_NULL
-        )
-    ],
-    indices = [
-        Index("record_id"), Index("entry_date"),
-        Index("category_id"), Index("record_id", "entry_date")
-    ]
-)
-data class EntryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "record_id") val recordId: Long,
-    val name: String,
-    val type: EntryType,                 // stored as Int via TypeConverter
-    @ColumnInfo(name = "amount_minor") val amountMinor: Long,
-    @ColumnInfo(name = "category_id") val categoryId: Long? = null,
-    @ColumnInfo(name = "entry_date") val entryDate: Long,
-    val note: String? = null,
-    @ColumnInfo(name = "created_at") val createdAt: Long,
-    @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "sort_order") val sortOrder: Int = 0
-)
+- `RecordEntity.kt` — `records` table.
+- `EntryEntity.kt` — contains both `CategoryEntity` and `EntryEntity`.
+- `AppMetaEntity.kt` — `app_meta` key/value rows.
+- `Converters.kt` — `EntryType` integer conversion.
 
-enum class EntryType(val value: Int) {
-    EXPENSE(0), DEPOSIT(1);
-}
-```
+Key fields:
 
-### Money representation
+| Entity | Important fields |
+|--------|------------------|
+| `RecordEntity` | `id`, `name`, `note`, `colorTag`, `createdAt`, `updatedAt`, `sortOrder`, `isArchived` |
+| `CategoryEntity` | `id`, `name`, `type`, `colorHex`, `iconKey`, `isDefault`, `sortOrder` |
+| `EntryEntity` | `id`, `recordId`, `name`, `type`, `amountMinor`, `categoryId`, `entryDate`, `note`, `createdAt`, `updatedAt`, `sortOrder` |
+| `AppMetaEntity` | `key`, `value` |
 
-- Store `amount_minor: Long`.
-- The active currency determines fraction digits:
-  - BDT, USD, EUR, INR, GBP, CAD → 2 digits (×100)
-  - JPY → 0 digits (×1)
-- `Money` domain type holds `minor: Long` + `currency: Currency`.
-- Never store `Double` for money.
+`EntryType` is stored as an integer: `EXPENSE = 0`, `DEPOSIT = 1`.
 
-## 5. DAOs
+## 5. Money representation
 
-### RecordDao
-```kotlin
-@Dao
-interface RecordDao {
-    @Query("SELECT * FROM records WHERE is_archived = 0 ORDER BY updated_at DESC")
-    fun observeActive(): Flow<List<RecordEntity>>
+- `amount_minor` is a `Long`.
+- `Currency.decimals` determines display scale: 2 for BDT/INR/USD/EUR/CAD/GBP
+  and Others, 0 for JPY.
+- `Money.format`, `Money.formatSigned`, `Money.toPlainString`, and `Money.parse`
+  are the formatting/parsing entry points.
+- Changing currency does not convert stored amounts; it only changes display.
 
-    @Query("SELECT * FROM records WHERE id = :id")
-    fun observeById(id: Long): Flow<RecordEntity?>
+## 6. DAOs
 
-    @Query("""
-        SELECT r.*, 
-               COALESCE(SUM(CASE WHEN e.type = 1 THEN e.amount_minor ELSE 0 END), 0) AS deposits,
-               COALESCE(SUM(CASE WHEN e.type = 0 THEN e.amount_minor ELSE 0 END), 0) AS expenses
-        FROM records r
-        LEFT JOIN entries e ON e.record_id = r.id
-        WHERE r.is_archived = 0
-        GROUP BY r.id
-        ORDER BY r.updated_at DESC
-    """)
-    fun observeWithTotals(): Flow<List<RecordWithTotals>>
+| DAO | Responsibility |
+|-----|----------------|
+| `RecordDao` | observe records with totals, by id, counts, all rows, insert/update/delete, touch timestamp |
+| `EntryDao` | observe entries for record, totals, global totals, all rows, max sort order, insert/update/delete |
+| `CategoryDao` | observe categories, by id, all rows, insert/update/delete, reorder persistence helpers |
+| `StatsDao` | deposit sum, expense sum, monthly buckets, expense-by-category |
+| `AppMetaDao` | read/write metadata rows |
 
-    @Insert suspend fun insert(record: RecordEntity): Long
-    @Update suspend fun update(record: RecordEntity)
-    @Query("DELETE FROM records WHERE id = :id") suspend fun deleteById(id: Long)
-}
-```
-
-### EntryDao
-```kotlin
-@Dao
-interface EntryDao {
-    @Query("SELECT * FROM entries WHERE record_id = :recordId ORDER BY sort_order, entry_date, id")
-    fun observeForRecord(recordId: Long): Flow<List<EntryEntity>>
-
-    @Insert suspend fun insert(entry: EntryEntity): Long
-    @Update suspend fun update(entry: EntryEntity)
-    @Query("DELETE FROM entries WHERE id = :id") suspend fun deleteById(id: Long)
-    @Query("DELETE FROM entries WHERE record_id = :recordId") suspend fun deleteForRecord(recordId: Long)
-}
-```
-
-### StatsDao
-```kotlin
-@Dao
-interface StatsDao {
-    @Query("SELECT COALESCE(SUM(amount_minor),0) FROM entries WHERE type = 1 AND entry_date BETWEEN :from AND :to")
-    fun observeDeposits(from: Long, to: Long): Flow<Long>
-
-    @Query("SELECT COALESCE(SUM(amount_minor),0) FROM entries WHERE type = 0 AND entry_date BETWEEN :from AND :to")
-    fun observeExpenses(from: Long, to: Long): Flow<Long>
-
-    @Query("""
-        SELECT strftime('%Y-%m', entry_date/1000, 'unixepoch', 'localtime') AS month,
-               SUM(CASE WHEN type = 1 THEN amount_minor ELSE 0 END) AS deposits,
-               SUM(CASE WHEN type = 0 THEN amount_minor ELSE 0 END) AS expenses
-        FROM entries
-        WHERE entry_date BETWEEN :from AND :to
-        GROUP BY month ORDER BY month
-    """)
-    fun observeMonthly(from: Long, to: Long): Flow<List<MonthlyBucket>>
-
-    @Query("""
-        SELECT COALESCE(c.name, 'Uncategorized') AS category,
-               SUM(e.amount_minor) AS total
-        FROM entries e LEFT JOIN categories c ON c.id = e.category_id
-        WHERE e.type = 0 AND e.entry_date BETWEEN :from AND :to
-        GROUP BY e.category_id ORDER BY total DESC
-    """)
-    fun observeExpenseByCategory(from: Long, to: Long): Flow<List<CategoryTotal>>
-}
-```
-
-## 6. Relations / projections
-
-Room `@Relation` or query projections produce UI models:
+## 7. Migrations
 
 ```kotlin
-data class RecordWithTotals(
-    val id: Long,
-    val name: String,
-    val note: String?,
-    val updatedAt: Long,
-    val deposits: Long,
-    val expenses: Long
-) {
-    val remaining: Long get() = deposits - expenses
-}
-```
-
-## 7. Statistics SQL notes
-
-- Time bucketing uses `strftime` on `entry_date / 1000` with `'unixepoch'` and
-  `'localtime'`.
-- Date ranges are computed in Kotlin (start-of-day / end-of-day, local timezone)
-  and passed as epoch millis; SQL does not guess the timezone.
-- For "all time", pass `0` and `Long.MAX_VALUE`.
-- Aggregate in SQL, not in Kotlin, for performance.
-
-## 8. Migrations
-
-- Room `Migration` objects for every schema change; **never** use
-  `fallbackToDestructiveMigration()` in release.
-- Version starts at **1**.
-- Migration policy:
-  1. Add migration `n → n+1` with SQL.
-  2. Add a Room migration test with schema JSON.
-  3. Increment `@Database(version = …)`.
-- Export/import schema is versioned separately (`schemaVersion` in JSON) and
-  kept backward compatible.
-
-### Initial migration example
-```kotlin
-val MIGRATION_1_2 = object : Migration(1, 2) {
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE records ADD COLUMN note TEXT")
+        db.execSQL("ALTER TABLE categories ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+        // default and custom category order is seeded here
+        db.execSQL("UPDATE app_meta SET value = '2' WHERE key = 'schema_version'")
     }
 }
 ```
 
-## 9. Settings storage (DataStore)
+`SeedCallback` inserts `app_meta.schema_version = 2` and the eight default
+categories on first creation.
 
-Settings are not relational and do not need joins, so `Preferences DataStore`
-is used:
+## 8. Settings storage (DataStore)
 
-| Key | Type | Default |
-|-----|------|---------|
-| `currency_code` | String | `BDT` |
-| `theme_mode` | String | `system` |
-| `accent_theme` | String | `mint` |
-| `use_dynamic_color` | Boolean | `true` (Android 12+) |
-| `font_scale` | Float | `1.0` |
-| `first_run_completed` | Boolean | `false` |
-| `default_entry_type` | String | `expense` |
-| `date_format` | String | `device` |
+Settings are not relational and live in Preferences DataStore.
 
-The previous v1 keys (`currency`, `theme`, `fontSize`, `isFirstTime`,
-`appLock`) are mapped during v1 import. `appLock` is not part of v2.0.
+| Key | Type | Default | Current UI behavior |
+|-----|------|---------|---------------------|
+| `currency_code` | String | `BDT` | Currency picker in Settings |
+| `theme_mode` | String | `SYSTEM` | System/Light/Dark segmented control |
+| `accent_theme` | String | `mint` | Persisted, but no selector UI; theme uses mint |
+| `use_dynamic_color` | Boolean | `false` | Toggle visible on API 31+ |
+| `font_scale` | Float | `1.0` | Slider 0.85–1.30 |
+| `sound_enabled` | Boolean | `true` | Persisted; UI toggle is intentionally commented out |
+| `default_entry_type` | String | `EXPENSE` | Default behavior, no dedicated UI |
 
-## 10. Seeding
+There are no `first_run_completed`, `date_format`, or v1 mapping keys.
 
-On first database creation, insert default categories:
+## 9. Default categories
 
-| Name | Type | Color |
-|------|------|-------|
-| Food | expense | #E67E22 |
-| Transport | expense | #3498DB |
-| Shopping | expense | #9B59B6 |
-| Bills | expense | #E74C3C |
-| Health | expense | #1ABC9C |
-| Entertainment | expense | #F1C40F |
-| Other | expense | #7F8C8D |
-| Income | deposit | #2ECC71 |
+Seeded on first launch and after "Delete all data":
 
-Categories are optional on entries (`category_id` nullable), so existing/v1
-entries import as "Uncategorized".
+| Name | Type | Color | Initial sort order |
+|------|------|-------|--------------------|
+| Food | expense | `#E67E22` | 0 |
+| Transport | expense | `#3498DB` | 1 |
+| Shopping | expense | `#9B59B6` | 2 |
+| Bills | expense | `#E74C3C` | 3 |
+| Health | expense | `#1ABC9C` | 4 |
+| Entertainment | expense | `#F1C40F` | 5 |
+| Other | expense | `#7F8C8D` | 6 |
+| Income | deposit | `#2ECC71` | 7 |
 
-## 11. Data integrity rules
+## 10. Data integrity rules
 
-- `records.name`: trimmed, 1..80 chars. Duplicate names **allowed** (IDs are
-  authoritative) but UI warns on exact duplicates.
-- `entries.name`: trimmed, 1..120 chars.
+- Record name: trimmed, 1–80 characters; duplicates are allowed.
+- Entry name: trimmed, 1–120 characters.
 - `amount_minor > 0`.
-- Delete record → cascade delete entries (confirm dialog).
-- Hard delete in v2.0; optional soft-delete/undo is a P2 decision.
-- Undo snackbar after deletion reinserts the row with the same ID.
+- Record delete removes entries by FK cascade; the UI offers immediate Undo.
+- Entry delete offers immediate Undo.
+- Category delete sets `category_id` to null on its entries.
+- Category names are unique case-insensitively and trimmed by `CategoryRules`.
+- `sort_order` is rewritten into a contiguous sequence after category moves.
 
-## 12. Backup implications
+## 11. Backup implications
 
-- Export reads normalized tables + settings.
-- Import validates and writes in a single transaction.
-- `app_meta` records `schema_version` and `last_export_at` for diagnostics.
+- JSON export reads categories, records, and entries in one Room transaction.
+- Export metadata includes `currencyCode`, `appVersion`, `schemaVersion`, and
+  `exportedAt`; it does not include DataStore settings.
+- Import writes inside `withTransaction` and supports merge or replace.
+- `app_meta` stores `schema_version` only; there is no `last_export_at` key.
 - See [08-IMPORT-EXPORT.md](./08-IMPORT-EXPORT.md).

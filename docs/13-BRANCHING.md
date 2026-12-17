@@ -1,142 +1,139 @@
-# 13 — Branching and Archive (Current State)
+# 13 — Branching and Archive
 
-> Updated after the repository was reinitialized and the `V1` / `V2` branches
-> were created. This document now reflects the **actual** state.
+This document reflects the repository state after the 2026-12-17 docs commit.
+Git is authoritative if anything changes afterward.
 
-## 1. Current repository state (verified)
+## 1. Verified current state
 
 | Item | Value |
 |------|-------|
 | Repo root | `G:\Trackmint v2.0.1` |
 | Current branch | `V2` |
 | Remote | `https://github.com/Muhib68442/TrackMint.git` |
+| HEAD | `7423aca` · `docs: align V2 documentation with shipped release state` |
+| `origin/V2` | `bdf3331` · `feat(categories): add persisted sort order and reorder controls` |
+| Tracking state | `## V2...origin/V2 [ahead 3]` |
+| Ahead commits | `b2b6687` branding/shortcut, `f3e9005` release prep, `7423aca` docs alignment |
 | `master` | `273b76f` · tracks `origin/master` |
 | `V1` | `4f75d96` · tracks `origin/V1` (pushed) |
-| `V2` | `917388b` · **no upstream yet** (not pushed) |
-| Working tree | Clean except untracked `docs/` |
-| Latest V2 commit | `917388b move V1 files for reference` |
-| Archive commit (V1) | `4f75d96 Archive V1` |
+| Working tree | Clean after the docs alignment commit |
+| Push state | Nothing pushed by the assistant; pushes only on explicit request |
 
-### Branch history
+## 2. Branch history
 
-```
+```text
 master  273b76f  Stability Testing 01
-          │
-          ├── V1  4f75d96  Archive V1                 (origin/V1)
-          │
-          └── V2  917388b  move V1 files for reference (current, no upstream)
+        │
+        ├── V1  4f75d96  Archive V1                     (origin/V1)
+        │
+        └── V2  bdf3331  categories sort/reorder        (origin/V2)
+                 └── b2b6687  branding + shortcut
+                        └── f3e9005  release prep
+                               └── 7423aca  docs alignment (HEAD, ahead 3)
 ```
 
-### Working tree layout on V2
-
-```
-Trackmint v2.0.1/
-├── .git/
-├── docs/                  # planning docs (untracked)
-└── Trackmint V1/          # frozen v1 web app (committed on V2 for reference)
-    ├── res/
-    ├── Slides/
-    ├── index.html
-    └── trackmint_backup_28-08-2025-_23-20-24.json
-```
-
-> Note the folder name is **`Trackmint V1`** (capital V), not `Trackmint v1`.
-> Earlier drafts used lowercase; all current docs now use the real name.
-
-## 2. Branch model
+## 3. Branch model
 
 | Branch | Purpose | Status |
 |--------|---------|--------|
 | `master` | Original main line | Preserved, tracks `origin/master` |
-| `V1` | Frozen archive of the web app | Done, pushed to `origin/V1` |
-| `V2` | Active Android development | Current, **needs upstream** |
+| `V1` | Frozen archive of the HTML/CSS/jQuery web app | Done, pushed to `origin/V1` |
+| `V2` | Active Android 2.0.0 development | Current, ahead of `origin/V2` by 2 |
 
 Rules:
+
 - `V1` is frozen; do not develop there.
 - All new work happens on `V2`.
-- `master` stays untouched until v2 is accepted, then you decide whether to
-  merge/fast-forward.
-- Keep `Trackmint V1/` on V2 as a read-only reference (your current choice).
-  It duplicates the V1 branch but is harmless and useful while porting.
+- `master` stays untouched until the user decides to merge/fast-forward.
+- The `Trackmint V1/` folder is **not present** on `V2`; the archive lives on the
+  `V1` branch only.
+- Commits are made only when the user asks.
+- Pushes and tags are made only when the user asks.
 
-## 3. What is already done
+## 4. Current V2 tree
 
-- ✅ `V1` branch created and committed (`Archive V1`).
-- ✅ `V1` pushed to `origin/V1`.
-- ✅ `V2` created and currently checked out.
-- ✅ V1 files moved into `Trackmint V1/` on V2 for reference.
-- ✅ Planning docs written in `docs/` (untracked).
-- ❌ `V2` has no upstream and has not been pushed.
-- ❌ `docs/` is not committed yet.
-
-## 4. Next commands (you run)
-
-### Step 1 — Commit the planning docs on V2
-```bash
-cd "G:\Trackmint v2.0.1"
-git status
-git add docs
-git commit -m "docs: add TrackMint v2 planning documentation"
-```
-
-### Step 2 — Publish V2
-```bash
-git push -u origin V2
-```
-After this, `V2` tracks `origin/V2`.
-
-### Step 3 — Optional: tag the v1 archive
-```bash
-git tag -a v1.0.3 -m "TrackMint v1.0.3 final web release" V1
-git push origin v1.0.3
-```
-
-### Step 4 — Continue v2 development
-```bash
-git checkout V2
-# scaffold the Android project, then:
-git add .
-git commit -m "feat: scaffold TrackMint v2 Android app"
-```
-
-## 5. Optional cleanup later
-
-You currently keep the archive on both `V1` and `V2`. If you later want a lean
-V2 tree:
-
-```bash
-# on V2
-git rm -r "Trackmint V1"
-git commit -m "chore: remove v1 archive from V2 (kept on V1 branch)"
-```
-
-The archive remains fully recoverable from `V1` / `origin/V1`.
-
-## 6. Recommended V2 layout (target)
-
-```
-Trackmint v2.0.1/          (V2 branch)
-├── docs/                  # planning + architecture
+```text
+Trackmint v2.0.1/
+├── .git/
 ├── app/                   # Android application module
-├── gradle/
+│   ├── schemas/           # committed Room schema JSON (1.json, 2.json)
+│   ├── src/main/          # app code and resources
+│   └── src/test/          # 91 JUnit tests
+├── docs/                  # tracked documentation (17 Markdown files)
+├── gradle/                # version catalog and wrapper
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── gradle.properties
-├── .gitignore
-└── Trackmint V1/          # optional reference copy
+├── keystore.properties.example
+└── .gitignore
 ```
 
-On V1:
+Local-only, git-ignored files may exist:
 
-```
-Trackmint v2.0.1/          (V1 branch)
-└── Trackmint V1/          # HTML/CSS/JS/jQuery app + slides + sample backup
+```text
+local.properties
+keystore.properties
+release.keystore
+app/build/
 ```
 
-## 7. `.gitignore` (recommended for V2)
+No real passwords or keystore files are committed.
+
+## 5. What is already done
+
+- [x] `V1` branch created, committed (`Archive V1`), and pushed.
+- [x] `V2` created with an upstream (`origin/V2`).
+- [x] `Trackmint V1/` removed from V2; archive kept on `V1`.
+- [x] Planning docs moved into tracked `docs/`.
+- [x] Native Android app rebuilt with Room, Compose, Hilt, DataStore.
+- [x] Core features, statistics, categories, backup/CSV, themes, branding,
+      shortcut, and release signing scaffold implemented.
+- [x] Docs audited and committed as `7423aca` on 2026-12-17.
+
+## 6. What is not done
+
+- [ ] The three ahead commits have not been pushed.
+- [ ] No release tag has been created.
+- [ ] Final on-device release QC has not been reported.
+- [ ] No public-repository decision has been made by the user.
+
+## 7. User-controlled Git workflow
+
+Inspect state:
+
+```powershell
+cd "G:\Trackmint v2.0.1"
+git status -sb
+git diff --stat
+```
+
+Commit only when explicitly requested:
+
+```powershell
+git add docs
+git commit -m "docs: align V2 documentation with shipped release state"
+```
+
+Push only when explicitly requested:
+
+```powershell
+git push origin V2
+```
+
+Optional tag only after verification and explicit request:
+
+```powershell
+git tag -a v2.0.0 -m "TrackMint v2.0.0" HEAD
+git push origin v2.0.0
+```
+
+The assistant does not run commit or push without a direct request.
+
+## 8. `.gitignore` essentials
+
+Current ignored paths include:
 
 ```gitignore
-# Android
 *.iml
 .gradle/
 /local.properties
@@ -146,26 +143,25 @@ Trackmint v2.0.1/          (V1 branch)
 .externalNativeBuild/
 .cxx/
 app/build/
+app/release/
+app/debug/
 
-# Secrets / signing
 *.jks
 *.keystore
 keystore.properties
+secrets.properties
 
-# OS
-.DS_Store
-Thumbs.db
+*.log
+.kotlin/
 ```
 
-Keep `app/schemas/` **committed** if you want Room migration tests to verify
-schema history.
+Keep `app/schemas/` committed: Room schema history is part of the project.
 
-## 8. Safety notes
+## 9. Safety notes
 
-- The sample backup `trackmint_backup_28-08-2025-_23-20-24.json` contains example
-  personal records. It is inside `Trackmint V1/`; avoid publishing it if you
-  make the repository public. It is already on `V1`/`origin/V1`, so decide
-  deliberately.
-- Never commit a keystore or passwords.
+- The sample backup with personal data exists on the `V1`/`origin/V1` branch,
+  not in the V2 tree. Publishing the repository is a user decision.
+- Never commit a keystore, `keystore.properties`, or real passwords.
 - Review `git status` before each commit.
-- Commits are made only when requested. Pushes are made only when requested.
+- Builds and unit tests are run in the workspace; manual phone QC is done by
+  the user.

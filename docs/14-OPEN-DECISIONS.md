@@ -1,176 +1,89 @@
-# 14 — Open Decisions (needs your confirmation)
+# 14 — Decision Record
 
-Items marked **confirmed** below are implemented decisions. Remaining items are
-kept as historical planning notes unless explicitly reopened.
+This is now a decision record, not a request for confirmation. Confirmed rows
+describe shipped V2 behavior. Historical proposals are labeled as superseded so
+they cannot be mistaken for current scope.
 
-## Confirmed for implementation (2026-12-11)
+## 1. Confirmed and implemented
 
-| Item | Decision |
-|------|----------|
-| Stack | Kotlin 2.0 + Jetpack Compose + Room + Hilt |
-| Package / applicationId | `com.muhib68442.trackmint` |
-| Display name | `TrackMint` |
-| Min SDK | 24 |
-| Target / compile SDK | 35 |
-| DI | Hilt |
-| Version name/code | `2.0.0` / `2` |
-| Archive | Remove `Trackmint V1/` from V2; keep it on the `V1` branch |
-| Default accent | Mint; dynamic color exists as an opt-in toggle (off by default) |
+| Item | Decision | Where it is visible |
+|------|----------|---------------------|
+| Stack | Kotlin 2.0.21, Jetpack Compose/Material 3, Room 2.6.1, Hilt 2.52 | `gradle/libs.versions.toml`, `app/build.gradle.kts` |
+| Identity | `com.muhib68442.trackmint`, debug suffix `.debug`, label `TrackMint` | Gradle + manifest |
+| SDK / JVM | min 24, target/compile 35, JVM 17 | Gradle config |
+| Version | `versionCode = 2`, `versionName = "2.0.0"` | Gradle config |
+| Modules | Single `:app`, MVVM + repositories, pure helpers in `core/` | Package tree |
+| Navigation | String routes, one `NavHost`, floating icon-only bottom bar, no onboarding | `ui/navigation/` |
+| Records | Stable IDs, duplicate names allowed, hard delete + immediate Undo | Repository + UI |
+| Entries | Deposit/expense, date, note, category, edit, delete, Undo | Repository + UI |
+| Money | Integer minor units, app-wide currency, no conversion on change | `core/money/` |
+| Categories | Included with type/color/icon key and persisted `sort_order` | Room schema v2 + Categories screen |
+| Category limits | No monthly budgets or per-category limits; this is event-based accounting | Product scope |
+| Backup | JSON format `trackmint-backup`, schema v2, merge/replace, 25 MB cap | `core/backup/`, `data/backup/` |
+| v1 import | Not implemented and explicitly out of scope | No adapter exists |
+| CSV | Export only, all entries, not range-scoped | `CsvExporter`, Backup & data |
+| Auto backup | Android auto backup/device transfer disabled | Manifest + extraction rules |
+| Themes | System/Light/Dark, dynamic color opt-in (off by default) | `ui/theme/`, DataStore |
+| Accent | Fixed mint palette; no accent picker | `Color.kt` |
+| Typography | Poppins for all Material 3 roles, slider 0.85–1.30 | `Type.kt`, Settings |
+| Tap sounds | Fixed on; settings toggle intentionally commented out | `core/sound/`, Settings |
+| Statistics | Six preset ranges, monthly bars, category donut, custom Compose `Canvas` | `ui/statistics/`, `ui/screens/StatisticsScreen.kt` |
+| Archive | `V1` branch only; no `Trackmint V1/` folder on V2 | Git tree |
+| Release key | New local release keystore generated; ignored by Git; passwords not committed | `keystore.properties`, `.gitignore` |
+| Workflow | Assistant asks before commits and never pushes unless asked; user does phone QC | Project constraints |
 
-Remaining rows below are still open unless marked confirmed.
+## 2. Historical proposals (superseded)
 
-## A. Product identity
+These were planning recommendations. They are retained only to explain why some
+older docs used different wording.
 
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| A0 | **Implementation stack** | Kotlin + Compose + Room / Capacitor (web wrapper) / Flutter | **Kotlin** — see [15-TECH-STACK-DECISION.md](./15-TECH-STACK-DECISION.md) |
+| Historical proposal | Actual shipped decision |
+|---------------------|-------------------------|
+| Type-safe `@Serializable` routes | Plain string routes via `TopLevelDestination` and `Routes` |
+| Adaptive bottom bar → rail → drawer | Floating icon-only bottom bar on top-level routes only |
+| Onboarding / first-run tutorial | Not implemented; no first-run flag or route |
+| Navigation rail labels always visible | Icon-only navigation; labels are content descriptions |
+| Vico for charts | No chart library; custom Compose `Canvas` and animated bars |
+| Balance-over-time line chart in P1 | Not implemented in 2.0.0 |
+| Top expenses list in P1 | Not implemented in 2.0.0 |
+| CSV import / range CSV export | Not implemented; CSV export is all-entry only |
+| v1 backup import | Not implemented by decision |
+| Dynamic color on by default | Off by default; opt-in on API 31+ |
+| Selectable accent set | Fixed mint accent |
+| Poppins titles only | Poppins across all typography roles |
+| 16 dp cards | 6 / 8 / 10 / 12 / 16 dp shape scale, no shadows |
+| Keep `Trackmint V1/` on V2 | Removed from V2; archive remains on `V1` |
+| `com.trackmint.app` package | `com.muhib68442.trackmint` |
+| Tap-sound setting | Fixed-on sound; toggle code commented out |
+| Widgets / budgets / recurring entries | Deferred; not part of event-based accounting scope |
+| Instrumented UI/Room tests | Not written; 91 JUnit unit tests exist |
 
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| A1 | App display name | `TrackMint` / `Trackmint` / other | **TrackMint** (matches v1) |
-| A2 | Package / application ID | `com.trackmint.app`, `io.trackmint.app`, `com.muhib68442.trackmint` | **`com.muhib68442.trackmint`** (confirmed) |
-| A3 | Version scheme | `2.0.0` starting | **2.0.0** |
-| A4 | Tagline | "Your Expense, Your Control" | **keep** |
-| A5 | License / open source | Private / MIT / other | **private** unless you choose |
+## 3. Open or pending
 
-> The package ID is permanent once published. Changing it later creates a new
-> app on the store.
+These are not contradictions in the code; they are remaining decisions or work.
 
-## B. Platform target
+| Item | Status |
+|------|--------|
+| On-device release QC | Pending user verification |
+| Push `b2b6687` and `f3e9005` to `origin/V2` | Not requested |
+| Tag `v2.0.0` | Not created; only after explicit request |
+| Public-repository/sample-backup decision | User decision; sample data exists only on `V1`/`origin/V1` |
+| Accent picker / high-contrast theme | Deferred |
+| Adaptive/tablet layouts | Deferred |
+| Custom statistics range and extra charts | Deferred |
+| CSV import, encrypted backups | Deferred / out of scope |
+| Archive UI, widgets, budgets, recurring entries, notifications | Deferred / out of scope |
+| App lock, biometrics, cloud sync | Out of scope |
+| Compose UI tests, Room migration tests | Not implemented |
 
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| B1 | Min SDK | 24 (Android 7.0), 26, 21 | **24** |
-| B2 | Target/compile SDK | 34 / 35 / 36 | **35** |
-| B3 | Java/Kotlin target | 17 | **17** |
-| B4 | Orientation | Portrait only / all | **all** |
-| B5 | Tablet support | Yes / phone only | **yes (adaptive)** |
+## 4. How decisions are recorded
 
-## C. Navigation and information architecture
+When behavior changes, update the code and the matching docs in the same
+change. If a proposal is intentionally rejected, move it to the "Historical
+proposals" table with the shipped decision beside it. Do not restore old
+defaults such as `on by default`, Vico, v1 import, or adaptive navigation as
+current behavior.
 
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| C1 | Top-level nav | Bottom bar (4) / drawer / both adaptive | **adaptive (bottom → rail → drawer)** |
-| C2 | Destination count | 4 (Dashboard, Records, Stats, Settings) | **4** |
-| C3 | About location | Settings child / top-level | **Settings child** |
-| C4 | Statistics location | Top-level / Dashboard child | **top-level** |
-| C5 | Menu style | Top app bar + overflow | **top app bar + overflow** |
-| C6 | Entry creation | Bottom sheet / full screen | **dialog in M2, bottom sheet later** |
-
-## D. Visual design (not finalized)
-
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| D1 | Design system | Material 3 | **M3** |
-| D2 | Typography | System Roboto / Poppins / hybrid | **hybrid (Poppins titles)** — confirm |
-| D3 | Default accent | Mint / Blue / other | **Mint #3CA855** (v1 brand) |
-| D4 | Accent set | Mint, Blue, Purple, Orange, Rose, Slate | **as listed** |
-| D5 | Dynamic color | On / off / optional setting | **optional, on by default** |
-| D6 | Light/dark default | Follow system | **system** |
-| D7 | Corner radius | 8 / 12 / 16 dp cards | **16 dp cards** |
-| D8 | Density | Comfortable / compact | **comfortable** |
-| D9 | Logo/icon | Reuse v1 / new adaptive icon | **new adaptive icon based on v1** |
-| D10 | Dark palette | True dark / green-tinted | **green-tinted dark** (v1 feel) |
-
-## E. Data and behavior
-
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| E1 | Amount storage | Integer minor units | **integer minor units** (strongly recommended) |
-| E2 | Currency scope | App-wide / per record | **app-wide** for v2.0 |
-| E3 | Categories | Include / skip in v2.0 | **include, optional** |
-| E4 | Default categories | Seeded list / custom only | **seed 8 defaults** |
-| E5 | Entry dates | Always required / optional | **default today, editable** |
-| E6 | Record uniqueness | Allow duplicates / enforce | **allow with warning** |
-| E7 | Delete behavior | Hard delete + undo / soft delete | **hard delete + snackbar undo** |
-| E8 | Record archive | Add `isArchived` in v2.0 | **keep column, UI in P2** |
-| E9 | Currency change | Reinterpret / convert | **reinterpret + warning** |
-| E10 | Default entry type | Expense / deposit | **expense** |
-
-## F. Import / export
-
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| F1 | Primary format | JSON only / JSON + CSV | **JSON (CSV export P2)** |
-| F2 | Default import mode | Merge / replace | **merge** |
-| F3 | v1 backup import | Yes / no | **yes** |
-| F4 | Encryption | None / password | **none in v2.0** |
-| F5 | Auto-backup | Yes / no | **no** (manual) |
-| F6 | File size limit | 25 MB / other | **25 MB** |
-
-## G. Statistics
-
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| G1 | Chart library | Vico / Canvas / MPAndroidChart | **Vico** |
-| G2 | Default range | This month / all time | **this month** |
-| G3 | Charts in v2.0 | Monthly + category / minimal | **monthly + category** |
-| G4 | Balance line chart | v2.0 / P1 | **P1** |
-| G5 | Top expenses list | v2.0 / P1 | **P1** |
-| G6 | Large-number labels | Full numbers / compact | **full numbers** |
-
-## H. Technical
-
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| H1 | DI | Hilt / manual | **Hilt** |
-| H2 | Module structure | Single `:app` / multi-module | **single `:app`** for v2.0 |
-| H3 | Serialization | kotlinx / Moshi | **kotlinx.serialization** |
-| H4 | Settings store | DataStore / SQLite | **DataStore** |
-| H5 | Package structure | Feature-based (`ui/feature`) | **feature-based** |
-| H6 | Testing depth | Core flows / exhaustive | **core flows + import/export** |
-| H7 | CI | None / GitHub Actions | **optional, later** |
-| H8 | Analytics/crash | None | **none** (privacy) |
-
-## I. Features to defer
-
-| Feature | Recommended |
-|---------|-------------|
-| App lock / biometrics | defer (v2.1) |
-| Cloud sync | defer (out of scope) |
-| Recurring entries | defer |
-| Notifications / budget alerts | defer |
-| Widgets | defer (P2) |
-| CSV import | defer |
-| Encrypted backups | defer |
-| Multi-currency conversion | never (out of scope) |
-
-## J. Archive / branch handling
-
-| # | Decision | Options | Recommended |
-|---|----------|---------|-------------|
-| J1 | Keep `Trackmint V1/` on V2 | Keep / remove | **currently kept** (committed as reference) |
-| J2 | Archive method | Branch + folder / branch only / tag | **V1 branch exists + pushed**; tag optional |
-| J3 | Docs on V1 | Yes / V2 only | **V2 only** (optional on V1) |
-| J4 | Sample backup with personal data | Keep / remove before push | **remove before public push** |
-| J5 | Master branch | Keep / rename | **keep, merge V2 when accepted** |
-| J6 | V2 upstream | Push now / later | **push `V2` to `origin` now** |
-
-## 11. How to answer
-
-You can reply with a compact list, for example:
-
-```
-A0 Kotlin, A1 TrackMint, A2 com.muhib68442.trackmint
-C1 adaptive, C6 bottom sheet
-D3 Mint, D2 Poppins titles, D5 on
-E3 include categories, E7 hard delete + undo
-F2 merge, F4 no encryption
-G1 Vico, G3 monthly + category
-H1 Hilt, H2 single app
-J1 remove from V2, J2 branch + tag
-```
-
-Unanswered items will use the **Recommended** defaults.
-
-## 12. Decisions already implicit (safe assumptions)
-
-These were taken from the requirements and v1 behavior; flag if any is wrong:
-
-- Single user, offline, no login.
-- SQLite (Room) is the only primary store.
-- Import/export via system file picker (no storage permission).
-- Material 3 UI.
-- Light/dark plus accent themes.
-- Keep all v1 data concepts: records, deposits, expenses, totals, remaining.
-- English-only UI for v2.0 (localization later).
+See [15-TECH-STACK-DECISION.md](./15-TECH-STACK-DECISION.md) for the native
+stack rationale and [11-ROADMAP.md](./11-ROADMAP.md) for the implementation
+status.

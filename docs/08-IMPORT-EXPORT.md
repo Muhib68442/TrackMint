@@ -1,49 +1,43 @@
 # 08 — Import / Export
 
-## 1. Goals
+## 1. Current formats
 
-- Let the user back up **all** data to a portable file.
-- Let the user restore it later, on the same or a new device.
-- Import old **v1 backups** so existing data is not lost.
-- Never lose data on a failed import.
-- Require no storage permission (use SAF).
+| Format | Direction | Purpose |
+|--------|-----------|---------|
+| TrackMint JSON v2 | Export + import | Full-fidelity backup of categories, records, and entries |
+| Entries CSV | Export only | Spreadsheet/reporting view of all entries |
 
-## 2. Formats
+There is no v1 backup import, no CSV import, and no settings in the JSON backup.
+All file operations use the Storage Access Framework; no storage permission is
+requested.
 
-| Format | Direction | Priority | Purpose |
-|--------|-----------|----------|---------|
-| TrackMint JSON v2 | export + import | P0 | Full-fidelity backup |
-| TrackMint v1 backup JSON | import only | P0 | Migration |
-| Entries CSV | export | P2 | Spreadsheet/reporting |
+## 2. JSON schema
 
-Primary backup is **JSON**. CSV is one-way (export) because CSV loses structure
-(relations, settings, types).
-
-## 3. v2 JSON schema
+`BackupFile` is defined in `core/backup/BackupModels.kt`.
 
 ```json
 {
   "format": "trackmint-backup",
   "schemaVersion": 2,
   "appVersion": "2.0.0",
-  "exportedAt": "2026-12-11T10:30:00Z",
+  "exportedAt": "2026-12-17T10:30:00Z",
   "currencyCode": "BDT",
-  "settings": {
-    "themeMode": "system",
-    "accentTheme": "mint",
-    "useDynamicColor": true,
-    "fontScale": 1.0,
-    "dateFormat": "device"
-  },
   "categories": [
-    { "id": 1, "name": "Food", "type": 0, "colorHex": "#E67E22", "iconKey": "food" }
+    {
+      "id": 1,
+      "name": "Food",
+      "type": 0,
+      "colorHex": "#E67E22",
+      "iconKey": "restaurant",
+      "isDefault": true
+    }
   ],
   "records": [
     {
       "id": 10,
       "name": "Tour",
       "note": null,
-      "colorTag": "#3CA855",
+      "colorTag": null,
       "createdAt": 1760000000000,
       "updatedAt": 1760000000000,
       "sortOrder": 0,
@@ -67,170 +61,134 @@ Primary backup is **JSON**. CSV is one-way (export) because CSV loses structure
 }
 ```
 
-### Rules
+Rules:
+
 - `format` must equal `trackmint-backup`.
-- `schemaVersion` is an integer; v2 = `2`.
-- `amountMinor` is a positive integer in the currency's smallest unit.
+- `schemaVersion` must equal `2`; older and newer versions are rejected.
 - `type`: `1` = deposit, `0` = expense.
-- Timestamps are epoch millis (UTC).
-- IDs are export-local; importer may remap them.
-- `entries` are nested under records for readability.
+- `amountMinor` is a positive integer in the backup currency's minor units.
+- Timestamps are epoch millis.
+- IDs are export-local and are remapped on import.
+- DataStore settings such as theme and font scale are not exported.
 
-## 4. Export flow
+## 3. Export flow
 
-1. User taps **Settings → Export data** (or Statistics → Export range for CSV).
-2. App queries all records/entries/categories + settings in one read.
-3. Serialize to JSON with `schemaVersion = 2`.
-4. Launch `ActivityResultContracts.CreateDocument("application/json")` with a
-   default name: `trackmint_backup_YYYY-MM-DD_HH-mm-ss.json`.
-5. Write via `contentResolver.openOutputStream(uri)` on `Dispatchers.IO`.
-6. Show success snackbar with file name.
+1. Open Settings → Backup & data.
+2. Tap **Backup file** for JSON or **Spreadsheet (CSV)** for CSV.
+3. `ActivityResultContracts.CreateDocument` asks for a destination:
+   - JSON MIME: `application/json`
+   - CSV MIME: `text/csv`
+4. `BackupManager.exportDocument()` takes a transactional snapshot.
+5. `BackupFileIO.write()` writes UTF-8 using SAF `openOutputStream(uri, "wt")`.
+6. A snackbar reports the saved file name.
 
-Notes:
-- No storage permission needed.
-- The user chooses the destination (Downloads, Drive, etc.).
-- Export is unencrypted; show a one-time notice that the file contains
-  financial data.
-- Share intent (`ACTION_SEND`) is an optional shortcut after export.
+Default file names come from `BackupNames`:
 
-## 5. Import flow (v2)
-
-1. User taps **Settings → Import data**.
-2. `ActivityResultContracts.OpenDocument(arrayOf("application/json"))`.
-3. Read stream, enforce a size cap (e.g., 25 MB) and UTF-8.
-4. Parse JSON; detect `format`/`schemaVersion`.
-5. Validate structure and values (see §7).
-6. Ask: **Replace all** or **Merge**.
-   - Replace: clear tables, then insert everything (single transaction).
-   - Merge: add records/entries; remap IDs; skip/duplicate policy per §8.
-7. Show a summary: records, entries, skipped, warnings.
-8. On any fatal error → rollback and show details.
-
-All writes happen inside `roomDatabase.withTransaction { ... }`.
-
-## 6. v1 backup import (migration)
-
-v1 backups look like:
-
-```json
-{
-  "Tour": "{\"title\":\"Tour\",\"entries\":[{\"name\":\"Muhib\",\"sign\":\"+\",\"amount\":\"200\"}]}",
-  "settings": "[{\"currency\":\"USD\",\"theme\":\"light\",\"fontSize\":\"medium\",\"isFirstTime\":\"false\",\"appLock\":\"0000\"}]"
-}
+```text
+trackmint_backup_YYYY-MM-DD_HH-mm-ss.json
+trackmint_entries_YYYY-MM.csv
 ```
 
-### Adapter rules
-- Top-level keys other than `settings` are records.
-- Each value is a **JSON string** that must be parsed again.
-- `entries[].sign`: `"+"` → deposit (1), `"-"` → expense (0).
-- `entries[].amount` is a string → parse to decimal, convert to minor units
-  using the imported currency.
-- No dates exist in v1 → assign `entryDate = importedAt` (or the backup file's
-  timestamp) and keep original order via `sortOrder`.
-- `settings` is an array with one object:
-  - currency → `currency_code` (default BDT if unknown)
-  - theme → theme mode
-  - fontSize → font scale
-  - isFirstTime → ignore (onboarding state stays)
-  - appLock → drop
-- Record names become `records.name`; duplicate names are allowed.
-- If the same top-level key appears twice (impossible in JSON), last wins.
+Exports are unencrypted; the Backup & data screen warns about this.
 
-### Detection
-- If `format == "trackmint-backup"` → v2 importer.
-- Else if all non-`settings` values are strings that parse to objects with
-  `title` + `entries` → v1 importer.
-- Else → "Unrecognized backup file".
+## 4. Import flow
 
-## 7. Validation rules
+1. Open Settings → Backup & data → **Restore from backup**.
+2. `OpenDocument` accepts `application/json`, `application/octet-stream`, and
+   `text/plain`.
+3. `BackupFileIO.read()` enforces a 25 MB size cap and decodes UTF-8.
+4. `BackupCodec.decode()` parses JSON.
+5. `BackupValidator.validate()` sanitizes values and collects warnings.
+6. A dialog shows file name, counts, warnings, and two actions: **Merge** or
+   **Replace**.
+7. `BackupManager.importDocument()` writes in a Room transaction.
+8. A summary reports added records, entries, categories, skipped entries, and
+   currency changes.
 
-| Check | On failure |
-|-------|-----------|
-| File is valid JSON | Reject with message |
-| `format`/legacy shape recognized | Reject |
-| `schemaVersion` ≤ supported | Reject (newer app version) |
-| Record `name` non-blank ≤ 80 chars | Trim; reject empty |
-| Entry `name` non-blank ≤ 120 chars | Trim; reject empty |
-| `amountMinor` > 0 | Reject entry / report |
-| `type` ∈ {0,1} | Reject entry |
-| `entryDate` is sane (1970..now+1y) | Clamp to now, warn |
-| Category refs exist | Set null, warn |
-| Record/entry counts within limits | Reject if absurd (> 1M) |
-| Currency code supported | Default BDT, warn |
+Canceling at the dialog leaves data unchanged. A validation failure shows a
+dialog and does not write.
 
-Collect warnings instead of failing the whole import when safe; fail only on
-structural or type errors.
+## 5. Validation rules
 
-## 8. Merge vs replace
+Structural failures reject the file:
 
-### Replace
-- Deletes all rows in `entries`, `records`, `categories` (order respects FKs).
-- Inserts imported data.
-- Resets settings only if the file contains settings and user confirms.
+- Invalid JSON
+- Wrong `format`
+- `schemaVersion` not equal to 2
+- More than 100,000 records or 1,000,000 entries
+- File larger than 25 MB
 
-### Merge
-- Keeps existing data.
+Recoverable issues become warnings or skipped rows:
+
+- Unknown currency code falls back to BDT.
+- Blank names are skipped.
+- Names are trimmed and truncated to documented limits.
+- `amountMinor <= 0` or invalid `type` skips that entry.
+- Unusual dates are set to today (the import time).
+- Dangling category references become null.
+- Warnings are capped at 20 distinct messages.
+
+## 6. Merge and replace
+
+**Merge** (non-destructive):
+
+- Keeps existing records and entries.
+- Matches categories by case-insensitive name and type; adds missing ones.
 - Inserts imported records as new records.
-- ID remapping: map imported record IDs → new IDs; entry `recordId` and
-  `categoryId` remapped accordingly.
-- Duplicate detection:
-  - Exact record name match → append ` (imported)` or ask user.
-  - No entry-level dedupe by default (labels/amounts may legitimately repeat).
-- Summary reports added/skipped counts.
+- Appends ` (imported)` or ` (imported N)` when record names collide.
+- Does not deduplicate individual entries.
 
-Default action: **Merge** (non-destructive). Replace requires explicit
-confirmation.
+**Replace** (destructive):
 
-## 9. CSV export (P2)
+- Deletes entries, records, and categories.
+- Reseeds the eight default categories.
+- Inserts the imported data.
+- Requires explicit confirmation in the restore dialog.
+
+Settings are not replaced by either mode. If the backup currency differs from
+the current currency, `BackupManager` changes the active currency and reports it.
+
+## 7. CSV export
 
 Columns:
-```
+
+```text
 record,entry,type,amount,currency,date,category,note
-Tour,Muhib,deposit,200.00,BDT,2026-08-27,,
-Tour,Bus Fare,expense,80.00,BDT,2026-08-27,Transport,
-```
-- Header always included.
-- Amount formatted with 2 decimals (JPY: 0).
-- UTF-8 with BOM for spreadsheet compatibility.
-- CSV injection guard: prefix cells starting with `= + - @` with `'`.
-
-## 10. File naming
-
-```
-trackmint_backup_2026-12-11_10-30-00.json
-trackmint_entries_2026-12.csv
 ```
 
-## 11. Size and performance
+- One row per entry, sorted by record name, sort order, entry date, and ID.
+- `type` is `deposit` or `expense`.
+- Amount uses the active currency decimals; JPY has 0 decimals.
+- Date uses the device timezone as `YYYY-MM-DD`.
+- UTF-8 BOM is added for spreadsheet compatibility.
+- Cells beginning with `= + - @`, tab, or carriage return are prefixed with `'`.
+- Cells containing commas, quotes, or newlines are quoted per RFC 4180 style.
 
-- JSON export for 100k entries ≈ a few MB; fine for SAF.
-- Stream parse/write if files exceed ~10 MB.
-- Import runs in a background coroutine with progress (records processed).
-- Cancellation rolls back the transaction.
+CSV export covers all entries; there is no range-scoped export from Statistics.
 
-## 12. Privacy
+## 8. Clear all data
 
-- Export contains private financial data.
-- No encryption in v2.0 (documented limitation; candidate for v2.1).
-- No upload, no network permission.
-- Show destination and file name after export.
-- Clear-data flow recommends exporting first.
+- Found in Backup & data → Danger zone.
+- Confirmation explains that records and entries are permanently deleted and
+  currency/appearance settings are kept.
+- Reseeds default categories.
+- No onboarding screen appears afterward.
 
-## 13. Error messages (examples)
+## 9. Privacy and limitations
 
-- "This file isn't a TrackMint backup."
-- "This backup was made by a newer version of TrackMint."
-- "Some entries were skipped (invalid amounts). 3 warnings."
-- "Import failed. Your existing data was not changed."
+- Backup files contain private financial data and are unencrypted.
+- No upload, analytics, or `INTERNET` permission.
+- Android automatic backup and device transfer are disabled.
+- No v1 adapter, CSV import, encrypted export, or cloud restore exists.
 
-## 14. Testing fixtures
+## 10. Tests
 
-- `valid_v2.json` (2 records, mixed types, categories)
-- `valid_v1.json` (from the shipped v1 sample backup)
-- `invalid_json.txt`
-- `missing_fields.json`
-- `future_schema.json`
-- `empty.json`
-- `large_10k_entries.json`
+Unit tests exist for:
 
-See [12-TESTING.md](./12-TESTING.md).
+- `BackupCodecTest`
+- `BackupNamesTest`
+- `BackupValidatorTest`
+- `CsvExporterTest`
+
+There are no JSON fixture files or instrumented SAF tests in the repository.
+Export → clear → restore is part of the manual QA checklist.

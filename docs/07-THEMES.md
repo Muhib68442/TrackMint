@@ -1,176 +1,117 @@
 # 07 — Themes and Appearance
 
-## 1. Theming model
+## 1. Current theming model
 
-Material 3 theming with:
+- **Theme mode:** System / Light / Dark.
+- **Dynamic color:** off by default; toggle shown only on Android 12+ (API 31+).
+- **Accent:** fixed mint brand palette. An `accent_theme` preference exists with
+  default `mint`, but there is no accent picker and the theme does not read it.
+- **Font size:** in-app slider from 85% to 130%.
+- **Tap sounds:** fixed on; the settings toggle is intentionally commented out.
 
-1. **Mode:** System / Light / Dark.
-2. **Accent (seed) color:** Mint (default), Blue, Purple, Orange, Rose, Slate.
-3. **Dynamic color:** optional on Android 12+ (uses wallpaper colors).
-4. **Font size:** app-wide scale (Small / Medium / Large / Extra large).
+Settings are stored in Preferences DataStore and applied immediately through
+`MainActivity` and `TrackMintTheme` without recreating the activity.
 
-Settings persist in DataStore and apply instantly, no restart.
+## 2. Theme implementation
 
-## 2. Color roles
+`TrackMintTheme` in `ui/theme/Theme.kt`:
 
-Every theme defines the Material 3 roles; screens only reference roles, never
-hard-coded colors:
+- Computes `darkTheme` from system setting or the user's choice.
+- Uses `dynamicDarkColorScheme` / `dynamicLightColorScheme` when the dynamic
+  toggle is enabled on API 31+.
+- Otherwise uses the fixed light/dark mint `ColorScheme`s.
+- Provides `TrackMintColors` through a composition local for semantic colors.
+- Applies font scale through `LocalDensity`.
+- Provides `LocalSoundEnabled` for click feedback.
 
-- `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`
-- `secondary`, `tertiary`, and their containers
-- `background`, `onBackground`, `surface`, `onSurface`
-- `surfaceVariant`, `outline`, `error`, `onError`
-- Custom extension colors:
-  - `deposit` (green) / `expense` (red) / `neutral`
-  - `balancePositive` / `balanceNegative`
+## 3. Color roles
 
-### Semantic colors (default proposal)
+Light and dark Material 3 schemes are defined in `ui/theme/Color.kt`. The mint
+brand roles are:
+
+| Role | Light | Dark |
+|------|-------|------|
+| Primary | `#1E6A3C` | `#8BD5A2` |
+| On primary | `#FFFFFF` | `#00391C` |
+| Primary container | `#A6F2BE` | `#00522B` |
+| On primary container | `#00210F` | `#A6F2BE` |
+
+Additional Material 3 roles (secondary, tertiary, error, surface containers,
+outline) are defined for both schemes.
+
+Semantic extension colors:
 
 | Token | Light | Dark |
 |-------|-------|------|
-| Deposit | `#1E7E34` | `#4ADE80` |
-| Expense | `#E63946` | `#F87171` |
-| Warning | `#B45309` | `#FBBF24` |
-| Info | `#2563EB` | `#60A5FA` |
+| Success | `#1B7A3D` | `#7FDB9A` |
+| Danger | `#B3261E` | `#FFFFB4AB` |
+| Warning | `#8A5A00` | `#F2C166` |
+| Info | `#2F5D8A` | `#A9C9EA` |
+| Success soft | `#E3F4E8` | `#123324` |
+| Danger soft | `#FBE6E3` | `#3B1512` |
 
-> These are proposals; final values need contrast verification and your
-> approval (see [14-OPEN-DECISIONS.md](./14-OPEN-DECISIONS.md)).
+Dynamic color replaces the Material scheme but does not override these semantic
+colors.
 
-## 3. Accent themes
+## 4. Typography
 
-| Name | Seed | Feel |
-|------|------|------|
-| Mint (default) | `#3CA855` | Brand green, calm |
-| Blue | `#2563EB` | Professional |
-| Purple | `#7C3AED` | Modern |
-| Orange | `#EA580C` | Energetic |
-| Rose | `#E11D48` | Warm |
-| Slate | `#475569` | Minimal |
+- Poppins is bundled under `res/font/` in Medium and SemiBold.
+- `TrackMintTypography` applies Poppins to all Material 3 typography roles.
+- Weight mapping: SemiBold for display/headline/large titles, Medium for medium
+  titles, labels, and default body text.
+- The font is licensed under the SIL Open Font License and credited in About.
 
-The seed produces a full tonal palette via Material 3 color utilities. Accent
-selection is stored as `accent_theme`.
+## 5. Shape and elevation
 
-## 4. Dynamic color
+`TrackMintShapes`:
 
-- If enabled **and** Android 12+, use `dynamicLightColorScheme(context)` /
-  `dynamicDarkColorScheme(context)`.
-- If disabled or older, fall back to the chosen accent palette.
-- Toggle is hidden on API < 31.
-- Dynamic color does not override semantic deposit/expense colors.
+| Role | Radius |
+|------|--------|
+| extraSmall | 6 dp |
+| small | 8 dp |
+| medium | 10 dp |
+| large | 12 dp |
+| extraLarge | 16 dp |
 
-## 5. Typography
+Cards, sheets, dialogs, and navigation surfaces use zero shadow and zero tonal
+elevation. Visual separation comes from surface colors and subtle borders.
 
-Options to confirm:
+## 6. Font-size control
 
-- **A. System default (Roboto)** — best performance, familiar, no bundled font.
-- **B. Keep Poppins** (as v1) — brand consistency, bundled `.ttf` files.
-- **C. Material 3 default with Poppins for titles only** — hybrid.
+- `SettingsScreen` shows a slider with value range `0.85f..1.30f` and 8 steps.
+- The current value is displayed as a percentage.
+- `SettingsRepositoryImpl` clamps stored values to the same range.
+- `TrackMintTheme` applies it via `Density(density.density, fontScale)`.
 
-Proposal: **B or C** to retain TrackMint identity. Fonts must be licensed and
-bundled under `res/font/`. Provide font family with weights 400/500/600.
+## 7. Tap sound
 
-## 6. Font size
+- `rememberClickSound()` plays a soft click from `SoundFeedback`.
+- It is used on navigation, rows, buttons, chips, and dialogs.
+- `sound_enabled` defaults to `true` and is passed into `TrackMintTheme`.
+- The settings toggle code remains commented out; sound is intentionally fixed on.
 
-Map to app text scale (not raw `sp` multiplication):
+## 8. Persistence keys
 
-| Setting | Scale |
-|---------|-------|
-| Small | 0.85× |
-| Medium | 1.0× (default) |
-| Large | 1.15× |
-| Extra large | 1.3× |
+| Key | Values | Default | Used by theme |
+|-----|--------|---------|---------------|
+| `theme_mode` | `SYSTEM` / `LIGHT` / `DARK` | `SYSTEM` | Yes |
+| `use_dynamic_color` | Boolean | `false` | Yes, API 31+ |
+| `font_scale` | Float | `1.0` | Yes |
+| `sound_enabled` | Boolean | `true` | Yes, for click feedback |
+| `accent_theme` | String | `mint` | No |
+| `currency_code` | Currency code | `BDT` | Formatting, not colors |
 
-- Respect system font scale as the baseline; the app setting multiplies it.
-- Layouts must remain usable at 200% system scale.
-- Store `font_scale` in DataStore.
+## 9. Assets
 
-## 7. Compose implementation sketch
+- Adaptive launcher icon with legacy, round, foreground, background, and
+  monochrome layers.
+- In-app vector logo `ic_trackmint_logo.xml` used on Dashboard and About.
+- Dynamic shortcut icon `ic_shortcut_new_record.xml`.
+- No raster logo assets are used.
 
-```kotlin
-@Composable
-fun TrackMintTheme(
-    themeMode: ThemeMode,
-    accent: AccentTheme,
-    useDynamicColor: Boolean,
-    fontScale: Float,
-    content: @Composable () -> Unit
-) {
-    val dark = when (themeMode) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-    }
+## 10. Not implemented
 
-    val context = LocalContext.current
-    val colorScheme = when {
-        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> accent.darkScheme()
-        else -> accent.lightScheme()
-    }
-
-    val baseTypography = Typography()
-    val scaledTypography = baseTypography.scaled(fontScale)
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = scaledTypography,
-        shapes = TrackMintShapes,
-        content = content
-    )
-}
-```
-
-Access semantic colors through a `CompositionLocal`:
-
-```kotlin
-val LocalMoneyColors = staticCompositionLocalOf {
-    MoneyColors(deposit = Color.Unspecified, expense = Color.Unspecified)
-}
-```
-
-## 8. Persistence
-
-| Key | Values | Default |
-|-----|--------|---------|
-| `theme_mode` | system / light / dark | system |
-| `accent_theme` | mint / blue / purple / orange / rose / slate | mint |
-| `use_dynamic_color` | Boolean | true (API 31+) |
-| `font_scale` | Float | 1.0 |
-
-Settings flow is collected at the app root; `MainActivity` wraps content in
-`TrackMintTheme`.
-
-## 9. Applying on startup
-
-1. DataStore emits settings.
-2. Root composable recomposes with new theme values.
-3. No activity recreation required.
-4. Edge-to-edge system bars use theme surface colors and icon contrast.
-
-## 10. Contrast and accessibility
-
-- Verify every text/background pair ≥ 4.5:1 (normal) / 3:1 (large).
-- Do not encode +/− only with color; include sign and label.
-- Test all accents in light and dark.
-- Provide a "High contrast" option later if requested.
-- Dynamic color can reduce contrast; keep semantic colors fixed.
-
-## 11. Assets
-
-- Adaptive launcher icon (foreground/background/monochrome).
-- Splash screen using `SplashScreen` API with themed background.
-- No dark-mode-incompatible raster assets; prefer vectors.
-- v1 logo can be reused if resolution/licensing allows.
-
-## 12. Migration from v1 settings
-
-When importing a v1 backup or upgrading, map:
-
-| v1 | v2 |
-|----|----|
-| `currency` | `currency_code` |
-| `theme` (`light`/`dark`) | `theme_mode` |
-| `fontSize` (`medium`/`large`) | `font_scale` (1.0 / 1.15) |
-| `isFirstTime` | `first_run_completed` (inverse) |
-| `appLock` | dropped (not in v2.0) |
+- Accent color picker
+- High-contrast mode
+- Splash-screen API customization beyond the default launcher theme
+- v1 settings migration (`theme`, `fontSize`, `isFirstTime`, `appLock`)

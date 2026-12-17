@@ -1,204 +1,159 @@
 # 12 — Testing
 
-## 1. Strategy
+## 1. Actual test strategy
 
-| Level | Tool | Scope |
-|-------|------|-------|
-| Unit | JUnit 4/5 | Money math, validators, use cases, import mapping |
-| Coroutine | `kotlinx-coroutines-test`, Turbine | Flow/state behavior |
-| Database | Room in-memory + schema tests | DAOs, relations, migrations |
-| UI | Compose UI Test, Robolectric | Screens, navigation, dialogs |
-| Manual | Device/emulator | Theming, accessibility, files, real UX |
+| Level | Status | Scope |
+|-------|--------|-------|
+| Unit (JUnit 4.13.2) | Implemented | Pure helpers in `core/`: money, rules, filters, backup, CSV, calculator, dates, invoice |
+| Coroutine/Turbine | Not present | No Flow/state tests in the repository |
+| Room database | Not present | No in-memory DAO or migration tests; schemas are committed |
+| Compose UI / Robolectric | Not present | No `androidTest` sources exist |
+| Manual device QA | Pending user | UI, SAF files, themes, accessibility, shortcuts, release behavior |
 
-Target: meaningful coverage of money math, persistence, import/export, and
-critical user flows. Avoid asserting on cosmetic details.
+The existing suite has **91 `@Test` methods** and passes with 0 failures.
+Coverage is intentionally focused on pure logic; device behavior is verified
+manually.
 
-## 2. Unit tests
+## 2. Commands
 
-### Money and currency
-- USD `1234` minor → `$12.34`.
-- JPY `1234` minor → `¥1,234` (0 decimals).
-- Negative balance formatting.
-- Parsing `"1,234.56"`, `"1234,56"` (locale), `" 42 "`.
-- Reject `0`, negative, `NaN`, `Infinity`, excess decimals.
-- Rounding half-up for division.
+```powershell
+# Unit tests only
+.\gradlew.bat :app:testDebugUnitTest
 
-### Balance / totals
-- Deposits only → remaining positive.
-- Expenses only → remaining negative.
-- Mixed entries → correct net.
-- Empty record → zero totals.
+# Debug build + unit tests
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
 
-### Calculator
-- `500-120-30+50` → `400`.
-- Parentheses and precedence.
-- Divide by zero → error, no crash.
-- Injection attempt `alert(1)` → rejected by whitelist.
-
-### Statistics
-- Monthly bucketing across year boundaries.
-- Category grouping with null category → "Uncategorized".
-- Savings rate with zero deposits → null.
-- Date range boundaries (inclusive start/end).
-
-### Import mapping
-- v1 `+`/`-` mapping and string amount conversion.
-- v1 settings mapping.
-- v2 round-trip losslessness.
-- Invalid amount / missing fields → warnings, not crash.
-
-## 3. Database tests
-
-- Insert record → observe list.
-- Add entries → totals projection correct.
-- Delete record → entries cascade.
-- Delete category → entries keep `category_id = null`.
-- Update entry → `updated_at` changes.
-- Duplicate record names allowed.
-- Transaction rollback: failing insert leaves no partial data.
-- Migration `1 → 2` using exported schema JSON.
-
-```kotlin
-@RunWith(AndroidJUnit4::class)
-class RecordDaoTest {
-    private lateinit var db: TrackMintDatabase
-
-    @Before fun setup() {
-        db = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-            TrackMintDatabase::class.java
-        ).allowMainThreadQueries().build()
-    }
-
-    @After fun tearDown() = db.close()
-
-    @Test fun deletingRecordCascadesEntries() = runTest {
-        val recordId = db.recordDao().insert(record("Tour"))
-        db.entryDao().insert(entry(recordId, amountMinor = 1000))
-        db.recordDao().deleteById(recordId)
-        assertEquals(0, db.entryDao().observeForRecord(recordId).first().size)
-    }
-}
+# Release build (signing values required for a signed APK)
+.\gradlew.bat :app:assembleRelease
 ```
 
-## 4. Import/export tests
+`.\gradlew.bat connectedDebugAndroidTest` is configured in the build file, but
+there are no instrumented test sources, so it would not add coverage today.
 
-Use fixtures from [08-IMPORT-EXPORT.md](./08-IMPORT-EXPORT.md#14-testing-fixtures):
+## 3. Existing unit tests
 
-| Fixture | Expected |
-|---------|----------|
-| `valid_v2.json` | Imports all records/entries/settings |
-| `valid_v1.json` | Converts to v2 correctly |
-| `invalid_json.txt` | Rejected cleanly |
-| `missing_fields.json` | Validation error, no partial write |
-| `future_schema.json` | Rejected with version message |
-| `empty.json` | No-op or empty state |
-| `large_10k_entries.json` | Completes within target time |
+| Test class | Count | Coverage |
+|------------|------:|----------|
+| `core/backup/BackupCodecTest` | 7 | Round-trip, unknown fields, BOM, blank/invalid/non-backup JSON, wrong format |
+| `core/backup/BackupNamesTest` | 2 | JSON timestamp name, CSV month bucket name |
+| `core/backup/BackupValidatorTest` | 13 | Schema versions, blank names, skipped entries, date clamping, warnings, categories, currency fallback, trimming, notes, type coercion |
+| `core/backup/CsvExporterTest` | 5 | Header/rows, currency decimals, quoting, formula disarming, empty rows |
+| `core/calc/ExpressionCalculatorTest` | 11 | Precedence, parentheses, division, unary signs, spaces/symbols, leading `=`, division by zero, malformed input, expression detection |
+| `core/category/CategoryRulesTest` | 8 | Normalization, blank/limit checks, case-insensitive duplicates, editing rules |
+| `core/entry/EntryRulesTest` | 5 | Entry name/note trimming, blank, length limits |
+| `core/filter/EntryFilterTest` | 7 | Type/category/query filters, combined filters, date/amount/name sorts |
+| `core/filter/RecordFilterTest` | 6 | Query by name/note, update/name/balance sorts, no matches |
+| `core/money/MoneyTest` | 11 | BDT/JPY formatting, negative values, grouped/one-decimal/zero-decimal parsing, precision and invalid input, plain-string editing |
+| `core/share/InvoiceFormatterTest` | 6 | Header/record/note, signed dated entries, totals, negative remaining, omissions, empty record |
+| `core/time/DatePickerConversionTest` | 2 | Picker millis round-trip, local-noon calendar-date stability |
+| `core/time/StatsRangesTest` | 8 | Inclusive bounds for all six preset ranges, including month/year boundaries |
 
-Round-trip test:
-```
-seed DB → export → clear → import → assert equality (records, entries, settings)
-```
+Total: **91**.
 
-## 5. Compose UI tests
+## 4. Not covered automatically
 
-- Dashboard empty state → create record → appears.
-- Records list → open detail → add deposit → total updates.
-- Add expense → remaining decreases.
-- Edit entry → persists after navigating back and forward.
-- Delete record → confirm → removed.
-- Currency change → symbols update.
-- Theme change → colors update (semantic assertions).
-- Import dialog → select file (mock) → summary shown.
-- Statistics range change → data reloads.
+- DAO behavior: insert/observe, FK cascade, `SET_NULL`, totals projections.
+- Migration `1 → 2` execution (schemas are committed but not executed in tests).
+- ViewModel `StateFlow`/`Channel` behavior.
+- Compose rendering, navigation, dialogs, sheets, and back stack.
+- SAF picker, real file permissions, export/import round-trip.
+- Theme switching, font scaling, dynamic color, and accessibility semantics.
+- Performance with large datasets.
+- v1 import and JSON fixture files: neither exists.
 
-## 6. Accessibility testing
+These gaps are deliberate for v2.0; they are documented rather than hidden.
 
-- TalkBack traversal on Dashboard, Records, Record detail, Add entry.
-- Content descriptions present on all icon buttons.
-- Touch targets ≥ 48dp (use `assertTouchHeightIsAtLeast`).
-- Font scale 200%: no clipped text, no overlapping.
-- Contrast check for every accent + light/dark.
-- Color-blind simulation for deposit/expense distinction.
+## 5. Manual QA checklist
 
-## 7. Performance testing
-
-- Seed 10,000 records / 100,000 entries → app launch and stats under 2s.
-- Scrolling record list stays smooth (60fps target).
-- Import of 10k entries completes with progress and no ANR.
-- Memory stable after navigating repeatedly.
-
-## 8. Manual QA checklist
+The user performs this on a device with the signed release APK.
 
 ### Records
-- [ ] Create with empty name blocked.
-- [ ] Create with 80+ chars handled.
-- [ ] Create duplicate name shows warning.
-- [ ] Rename persists after restart.
-- [ ] Delete cascades and confirms.
-- [ ] Undo restores data (if implemented).
+
+- [ ] Empty name is blocked.
+- [ ] Long names are handled without crashing.
+- [ ] Duplicate names are stored without a warning.
+- [ ] Rename and note edits persist after restart.
+- [ ] Delete confirmation names the record and warns about entries.
+- [ ] Undo restores the record and its entries immediately after delete.
 
 ### Entries
+
 - [ ] Add deposit and expense with decimals.
-- [ ] Add JPY amount (no decimals).
+- [ ] JPY amount uses 0 decimals.
 - [ ] Backdate an entry.
-- [ ] Edit label/amount/type/date/category.
-- [ ] Delete entry updates totals.
-- [ ] Empty label/amount blocked.
+- [ ] Edit label, amount, type, date, category, and note.
+- [ ] Delete updates totals and offers Undo.
+- [ ] Empty label/amount and excess decimals are rejected.
+- [ ] Calculator result inserts into the amount field.
+- [ ] Share/copy produces a readable plain-text invoice.
 
 ### Totals
-- [ ] Deposits, expenses, remaining correct.
-- [ ] Negative remaining styled correctly.
-- [ ] Dashboard totals match record detail.
 
-### Calculator
-- [ ] Basic expression correct.
-- [ ] Result inserts into amount.
-- [ ] Invalid input handled.
+- [ ] Deposits, expenses, and remaining are correct.
+- [ ] Negative remaining uses the danger color.
+- [ ] Dashboard totals match the sum of records.
 
 ### Statistics
-- [ ] Each preset range works.
-- [ ] Custom range validation.
-- [ ] Monthly chart matches totals.
-- [ ] Category donut sums to expenses.
-- [ ] Empty range shows empty state.
 
-### Import/Export
-- [ ] Export creates a file at chosen location.
-- [ ] Export → clear → import restores exactly.
-- [ ] v1 backup imports.
-- [ ] Invalid file rejected without data loss.
-- [ ] Merge vs replace behaves as described.
-- [ ] Cancel import leaves data unchanged.
+- [ ] Each of the six preset ranges works.
+- [ ] Monthly chart matches deposits/expenses totals.
+- [ ] Category donut sums to expense total.
+- [ ] Uncategorized entries appear in the donut.
+- [ ] Empty range shows the empty state.
 
-### Settings/Themes
-- [ ] Currency applies app-wide.
-- [ ] System/light/dark works.
-- [ ] Every accent is legible.
-- [ ] Dynamic color on/off (API 31+).
-- [ ] Font size persists.
-- [ ] Clear all data returns to onboarding.
+### Backup and data
+
+- [ ] Export creates a JSON file at the chosen SAF location.
+- [ ] Export creates a CSV file with the expected columns.
+- [ ] Export JSON → clear data → restore reproduces records/entries/categories.
+- [ ] Merge adds data without deleting existing records.
+- [ ] Replace warns and replaces data.
+- [ ] Invalid/wrong-version file is rejected without data loss.
+- [ ] Canceling restore leaves data unchanged.
+- [ ] Clear data keeps settings and reseeds default categories.
+- [ ] No v1 import option is shown or expected.
+
+### Settings and themes
+
+- [ ] Currency applies app-wide and change asks for confirmation.
+- [ ] System/light/dark modes work.
+- [ ] Dynamic color toggles on API 31+ and is off by default.
+- [ ] Font-size slider persists after restart.
+- [ ] Tap sounds are fixed-on.
+- [ ] Categories add/edit/move/delete work in the chosen order.
+- [ ] About shows version `2.0.0`.
+
+### Navigation and shortcut
+
+- [ ] Bottom bar shows only on top-level routes.
+- [ ] Back from child screens returns to the parent.
+- [ ] New record shortcut opens Records and the new-record sheet.
+- [ ] Top-level switching preserves search/sort state.
 
 ### Non-functional
-- [ ] No network permission in manifest.
-- [ ] Works in airplane mode.
-- [ ] Works after process death.
-- [ ] Works on API 24 and latest.
-- [ ] Landscape and tablet layouts usable.
-- [ ] RTL layout not broken.
 
-## 9. Test data
+- [ ] Manifest has no `INTERNET` permission.
+- [ ] App works in airplane mode.
+- [ ] App works after process death.
+- [ ] Works on API 24 and on a current Android version.
+- [ ] Landscape and tablet layouts are usable (adaptive layouts are deferred).
+- [ ] RTL layout is not broken.
+- [ ] TalkBack traversal and 200% system font remain readable.
+
+## 6. Suggested manual test data
 
 - Small: 2 records, 5 entries.
 - Medium: 10 records, 200 entries across 6 months.
-- Large: 100 records, 10,000 entries.
+- Large: 100 records, 10,000 entries (manual performance check only).
 - Currency variants: BDT, USD, JPY.
-- Edge: negative balance, zero entries, duplicate names, emoji names.
+- Edge cases: negative balance, zero entries, duplicate names, emoji names,
+  backdated entries, uncategorized entries.
 
-## 10. Tooling
+## 7. Tooling notes
 
-- `./gradlew test` — unit tests.
-- `./gradlew connectedAndroidTest` — instrumented tests (device/emulator).
-- `./gradlew lint` — Android lint.
-- `./gradlew dependencyUpdates` (plugin) — optional.
-- Room schema JSON committed for migration tests (or generated in CI).
+- JUnit 4 is the only active test dependency.
+- Compose UI test dependencies exist in the build file, but no tests use them.
+- Room schema JSON files for versions 1 and 2 are committed under
+  `app/schemas/`.
+- See [10-BUILD-AND-RELEASE.md](./10-BUILD-AND-RELEASE.md#10-release-checklist)
+  for build/release verification status.

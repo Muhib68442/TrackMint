@@ -2,85 +2,87 @@
 
 ## 1. Purpose
 
-Give the user an at-a-glance understanding of where money comes from and goes,
-over a chosen time range, without leaving the device.
+Statistics gives an at-a-glance view of money flowing into and out of records
+over a preset period, entirely on device.
 
-## 2. Time ranges
+## 2. Implemented time ranges
 
 | Preset | Meaning |
 |--------|---------|
-| This month | 1st of current month → today |
-| Last month | Previous calendar month |
-| Last 3 months | Rolling 3 months |
-| Last 6 months | Rolling 6 months |
-| This year | Jan 1 → today |
-| All time | First entry → today |
-| Custom | User-picked start/end (inclusive) |
+| This month | 1st of the current month through today |
+| Last month | Entire previous calendar month |
+| Last 3 months | First day of the month two months ago through today |
+| Last 6 months | First day of the month five months ago through today |
+| This year | January 1 through today |
+| All time | `0..Long.MAX_VALUE` |
 
-Ranges are computed in the device's local timezone. Date boundaries use
-start-of-day and end-of-day epoch millis.
+Bounds are computed in the device timezone by `StatsRanges.bounds()` using
+start-of-day and end-of-day millis. A custom date range is not implemented.
 
-## 3. Summary metrics
+## 3. Implemented metrics
 
 | Metric | Definition |
 |--------|------------|
-| Total deposits | Σ `amount_minor` where `type = deposit` |
-| Total expenses | Σ `amount_minor` where `type = expense` |
-| Net / remaining | deposits − expenses |
-| Savings rate | net ÷ deposits × 100 (guard divide-by-zero) |
-| Entry count | count of entries in range |
-| Record count | distinct records with entries in range |
-| Average expense | total expenses ÷ expense entry count |
-| Average daily spend | total expenses ÷ number of days in range |
-| Top expense | largest single expense entry |
-| Top record | record with largest total expenses |
+| Deposits | Sum of `amount_minor` where `type = 1` in range |
+| Expenses | Sum of `amount_minor` where `type = 0` in range |
+| Net | Deposits − expenses |
+| Savings rate | Net ÷ deposits × 100; null when deposits are zero |
+| Monthly buckets | Deposits and expenses grouped by local `YYYY-MM` |
+| Category split | Expense totals grouped by category, with Uncategorized included |
 
-## 4. Charts
+All amounts use the active display currency; no conversion is applied.
 
-### 4.1 Monthly flow (bar or grouped bar)
-- X-axis: months in range (`YYYY-MM`).
-- Y-axis: amount.
-- Two series: deposits, expenses (accent + error colors).
-- Tooltip on tap: month + both values.
-- If range < 2 months, fall back to a single summary bar.
+## 4. Implemented charts
 
-### 4.2 Category breakdown (donut)
-- Expense totals grouped by category.
-- "Uncategorized" included when `category_id IS NULL`.
-- Legend with name, amount, percentage.
-- Tap slice/legend to highlight.
-- If only one category, show a horizontal bar instead of a donut.
+### Monthly flow
 
-### 4.3 Balance over time (line) — P1
-- Running balance across entries in the range.
-- Useful for long ranges; hidden for very short ranges.
+- Monthly deposits and expenses are rendered as animated paired bars.
+- Month keys come from `strftime('%Y-%m', entry_date / 1000, 'unixepoch', 'localtime')`.
+- The UI shows the range label and formatted amounts beside the chart.
 
-### 4.4 Top records (list)
-- Ranked by total expense (or net) in range.
-- Show name, total, entry count.
-- Tap → record detail.
+### Category donut
 
-### 4.5 Top expenses (list) — P1
-- Largest individual expense entries with date, label, record.
+- Expense totals are drawn as a donut with Compose `Canvas`.
+- A legend lists category name, formatted amount, and percentage.
+- Uncategorized entries are included when `category_id` is null.
+- A categorical palette is defined in `ui/theme/Color.kt`.
 
-## 5. Query logic
+There are no tap tooltips or chart interactions in the current implementation.
 
-All aggregation is done in SQL (`StatsDao`) and mapped to domain models.
+## 5. Not implemented
+
+- Custom start/end date picker
+- Balance-over-time line chart
+- Top records list
+- Top individual expenses list
+- Statistics-screen CSV export
+- Savings-rate goal or budget threshold
+
+The CSV export in Backup & data exports all entries, not the selected range.
+
+## 6. Query logic
+
+`StatsDao` performs aggregation in SQL:
 
 ```sql
--- Monthly buckets
-SELECT strftime('%Y-%m', entry_date/1000, 'unixepoch', 'localtime') AS month,
-       SUM(CASE WHEN type = 1 THEN amount_minor ELSE 0 END) AS deposits,
-       SUM(CASE WHEN type = 0 THEN amount_minor ELSE 0 END) AS expenses
+SELECT COALESCE(SUM(amount_minor), 0)
+FROM entries
+WHERE type = 1 AND entry_date BETWEEN :from AND :to;
+
+SELECT COALESCE(SUM(amount_minor), 0)
+FROM entries
+WHERE type = 0 AND entry_date BETWEEN :from AND :to;
+
+SELECT strftime('%Y-%m', entry_date / 1000, 'unixepoch', 'localtime') AS month,
+       COALESCE(SUM(CASE WHEN type = 1 THEN amount_minor ELSE 0 END), 0) AS deposits,
+       COALESCE(SUM(CASE WHEN type = 0 THEN amount_minor ELSE 0 END), 0) AS expenses
 FROM entries
 WHERE entry_date BETWEEN :from AND :to
 GROUP BY month
 ORDER BY month;
 
--- Category totals (expenses only)
 SELECT COALESCE(c.name, 'Uncategorized') AS category,
-       COALESCE(c.color_hex, '#7F8C8D') AS color,
-       SUM(e.amount_minor) AS total
+       COALESCE(SUM(e.amount_minor), 0) AS total
 FROM entries e
 LEFT JOIN categories c ON c.id = e.category_id
 WHERE e.type = 0 AND e.entry_date BETWEEN :from AND :to
@@ -88,89 +90,38 @@ GROUP BY e.category_id
 ORDER BY total DESC;
 ```
 
-## 6. Domain model
+`StatisticsRepositoryImpl` combines these Flows into `StatisticsData`.
 
-```kotlin
-data class StatisticsSummary(
-    val depositsMinor: Long,
-    val expensesMinor: Long,
-    val netMinor: Long,
-    val savingsRate: Double?,
-    val entryCount: Int,
-    val recordCount: Int,
-    val averageExpenseMinor: Long?,
-    val averageDailySpendMinor: Long?,
-    val topExpense: EntrySummary?,
-    val topRecord: RecordSummary?
-)
-
-data class MonthlyBucket(val month: String, val depositsMinor: Long, val expensesMinor: Long)
-
-data class CategorySlice(
-    val categoryId: Long?,
-    val name: String,
-    val colorHex: String,
-    val amountMinor: Long,
-    val percent: Float
-)
-```
-
-## 7. UI state
+## 7. State and models
 
 ```kotlin
 data class StatisticsUiState(
-    val range: StatsRange = StatsRange.ThisMonth,
-    val customStart: Long? = null,
-    val customEnd: Long? = null,
-    val summary: StatisticsSummary? = null,
-    val monthly: List<MonthlyBucket> = emptyList(),
-    val categories: List<CategorySlice> = emptyList(),
-    val topRecords: List<RecordSummary> = emptyList(),
-    val topExpenses: List<EntrySummary> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
+    val range: StatsRange = StatsRange.THIS_MONTH,
+    val currency: Currency = Currency.BDT,
+    val depositsMinor: Long = 0,
+    val expensesMinor: Long = 0,
+    val monthly: List<MonthlyStat> = emptyList(),
+    val categories: List<CategoryStat> = emptyList(),
 )
 ```
 
-## 8. Formatting
+`netMinor` and `savingsRatePercent` are computed properties.
+`StatsRange` is an enum with the six presets listed above.
 
-- All amounts formatted via the app currency (symbol + 2 decimals, JPY 0).
-- Percentages: one decimal, e.g., `42.3%`.
-- Month labels localized (`MMM yyyy`).
-- Negative net shown with `−` and error color.
-- Charts use compact notation for large values (e.g., `৳1.2L` optional) —
-  avoid abbreviations unless confirmed; default to full numbers.
+## 8. Flow behavior
 
-## 9. Edge cases
+- `StatisticsViewModel` holds the selected range in a `MutableStateFlow`.
+- Range and settings are combined, then `flatMapLatest` switches the observed
+  database bounds.
+- Results are exposed as `StateFlow` with `SharingStarted.WhileSubscribed(5_000)`.
+- Changing a range replaces the previous query; no manual refresh is needed.
 
-| Case | Behavior |
-|------|----------|
-| No entries in range | Empty state: "No data in this period" + change range |
-| Range with only deposits | Expense metrics show 0; savings rate 100% |
-| Range with only expenses | Deposits 0; savings rate `—` |
-| Zero deposits | Savings rate `—` (no divide by zero) |
-| Single category | Donut → bar fallback |
-| Very large range | Limit monthly buckets; still aggregate all |
-| Custom end < start | Inline validation; disable Apply |
-| Entries with no date (legacy) | Import assigns a date; never null |
-| Currency changed | Stats reinterpret minor units in new currency (no conversion) |
+## 9. Formatting and edge cases
 
-## 10. Performance
-
-- Aggregation queries run on `Dispatchers.IO`.
-- Recompute when range or data changes; `Flow` + `stateIn` with debounce.
-- Cancellation: a new range cancels the previous job.
-- Indexes on `entry_date`, `record_id`, `category_id` support grouping/filtering.
-- For very large datasets, consider pre-aggregated cache later; not needed for
-  single-user expected volumes (tens of thousands of rows).
-
-## 11. Export interaction
-
-Statistics screen offers "Export range as CSV" (P2) using the current filter.
-Export uses the same formatter and includes a header row.
-
-## 12. Accessibility
-
-- Charts provide a text summary for TalkBack.
-- Legend items are focusable with amount + percentage.
-- Color is never the only differentiator; patterns/labels included.
+- Money uses `Money.format`, so JPY has 0 decimals and other currencies have 2.
+- Percentages are displayed with one decimal.
+- Negative net uses the app's semantic danger color.
+- No data in range shows an empty state.
+- Zero deposits shows "No deposits in this period" rather than dividing by zero.
+- `StatsRangesTest` covers inclusive bounds for presets.

@@ -1,317 +1,198 @@
 # 05 — UI / UX
 
-> Visual decisions below are **proposals**. Final palette, typography, and
-> navigation choices are listed in [14-OPEN-DECISIONS.md](./14-OPEN-DECISIONS.md)
-> and should be confirmed before implementation.
+This document describes the current V2 UI. Earlier proposals for onboarding,
+adaptive navigation rail/drawer, and selectable accents were not implemented.
 
 ## 1. Design principles
 
-1. **Money first.** Balance and totals are the most prominent information.
-2. **Two-tap entry.** Adding an entry should be reachable in ≤ 2 taps.
-3. **Calm, trustworthy.** Generous spacing, clear hierarchy, no clutter.
-4. **Offline confidence.** Saving is instant and local; show confirmation.
-5. **Accessible by default.** Contrast, touch targets, TalkBack, font scaling.
-6. **Consistent shell.** One top bar + one navigation model across screens.
+1. Money first: balances and totals are visually prominent.
+2. Fast entry: the Add entry sheet is reachable from record detail; the New
+   record shortcut and Records FAB cover record creation.
+3. Calm and modern: mint palette, modest corner radii, no shadows.
+4. Accessible: content descriptions, explicit signs, scalable typography.
+5. Consistent: shared cards, fields, headers, dialogs, buttons, and empty states.
 
-## 2. Information architecture
+## 2. Current information architecture
 
-```
+```text
 Dashboard
-├── Balance summary
-├── Recent records
-└── Quick actions (Add record · Add entry · Statistics)
+├── Total remaining hero card
+├── Income / expense / record count tiles
+├── Quick actions: Records, Statistics, Settings
+└── Recent records (See all -> Records)
 
-Records (list)
+Records
+├── Search + sort menu
+├── New record FAB
 └── Record detail
+    ├── Totals
+    ├── Search / type / category / sort controls
     ├── Entries list
-    ├── Totals (deposit · expense · remaining)
-    ├── Add entry (bottom sheet)
-    ├── Edit record (dialog/sheet)
-    ├── Calculator (bottom sheet)
-    └── Share / Delete
+    ├── Add entry FAB -> bottom sheet
+    ├── Calculator dialog
+    └── Share / copy, edit, delete + Undo
 
 Statistics
-├── Range selector
-├── Summary cards
-├── Monthly flow chart
-├── Category breakdown
-└── Top records / expenses
+├── Preset range chips
+├── Net hero + savings rate
+├── Monthly flow bars
+└── Expense category donut + legend
 
 Settings
-├── Currency
-├── Appearance (theme, accent, dynamic color, font size)
-├── Data (export, import, clear)
-├── About
-└── Get started / tutorial
+├── Appearance: theme mode, dynamic color (API 31+), font-size slider
+├── Currency picker
+└── Data: Categories, Backup & data, About TrackMint
 
-About
+Child screens
+├── About
+├── Categories
+└── Backup & data (JSON/CSV export, restore, clear)
 ```
 
 ## 3. Navigation shell
 
-Adaptive navigation using Material 3 window size classes:
+- `TrackMintRoot` hosts a single `NavHost`.
+- Top-level routes: `dashboard`, `records`, `statistics`, `settings`.
+- A floating `FloatingNavBar` appears only while a top-level route is active.
+- The bar is icon-only: selected destinations use filled icons and a mint pill;
+  unselected destinations use outlined icons.
+- No navigation rail, permanent drawer, or text labels are implemented.
+- Child screens hide the bottom bar and provide a back arrow via `ScreenHeader`.
 
-| Width | Navigation |
-|-------|------------|
-| Compact (< 600dp) | Bottom navigation bar (Dashboard, Records, Statistics, Settings) |
-| Medium (600–839dp) | Navigation rail (same destinations) |
-| Expanded (≥ 840dp) | Permanent navigation drawer |
+## 4. Top bars and titles
 
-- Single activity, Compose `NavHost`.
-- Top app bar (`TopAppBar` / `LargeTopAppBar`) per destination.
-- FAB for the primary action on Dashboard/Records/Record detail.
-- See [09-NAVIGATION.md](./09-NAVIGATION.md).
+- `ScreenHeader` provides title, optional subtitle, back action, and optional
+  trailing action.
+- Dashboard shows the TrackMint logo, app name, and today's date.
+- Records shows "Records" plus search/sort controls.
+- Record detail shows the record name and entry count/updated subtitle.
+- Statistics, Settings, About, Categories, and Backup & data use explicit titles.
+- No overflow menu system is implemented; actions are inline on each screen.
 
-## 4. Menu and title design
+## 5. Key screens
 
-### Top app bar
-- **Left:** navigation icon — back arrow on child screens, menu icon on
-  top-level screens in expanded layout.
-- **Center/start:** title.
-  - Dashboard → app name + tagline (small).
-  - Records → "Records".
-  - Record detail → record name (ellipsized, tap-to-rename via overflow).
-  - Statistics → "Statistics".
-  - Settings → "Settings".
-  - About → "About".
-- **Right:** contextual actions (search, filter, overflow ⋮).
-- **Overflow menu** items:
-  - Dashboard: Add record, Import, Export, About, Settings.
-  - Record detail: Rename, Duplicate, Share, Export record, Delete.
-  - Statistics: Change range, Export CSV.
-  - Settings: Help, About, Version.
-- Use Material 3 `TopAppBar` with scroll behavior (pinned for forms, enter-always
-  for lists).
+### Dashboard
 
-### Title rules
-- Never use raw storage keys (v1 used names as keys).
-- Truncate with ellipsis, keep full name in the edit dialog.
-- Show a subtle subtitle for record detail: entry count + last updated.
+- Hero card with total remaining and a styled background.
+- Income, expense, and record-count tiles.
+- Quick actions navigate to Records, Statistics, and Settings.
+- Recent records list with name, note, remaining, and in/out amounts.
+- Empty state prompts creating a record.
+- There is no dashboard FAB or "Add entry" speed dial.
 
-## 5. Screen layouts (wireframe descriptions)
+### Records
 
-### 5.1 Onboarding
-```
-┌──────────────────────────────┐
-│           [logo]             │
-│        TrackMint             │
-│   Your Expense, Your Control │
-│                              │
-│   • Track deposits & expenses│
-│   • See where money goes     │
-│   • Works fully offline      │
-│                              │
-│   [ Get started ]            │
-│   Skip                       │
-└──────────────────────────────┘
-```
-Then: currency picker → theme picker → done. Progress dots, swipeable pager.
+- Search field filters by name or note, case-insensitively.
+- Sort menu: Recently updated, Name A–Z, Most left, Least left, Oldest first.
+- Extended FAB labeled "New record".
+- Record rows show name, note, deposits in, expenses out, and remaining.
+- Delete uses a confirmation dialog and an Undo snackbar.
 
-### 5.2 Dashboard
-```
-┌──────────────────────────────┐
-│ TrackMint            ⋮       │
-├──────────────────────────────┤
-│ ┌──────────────────────────┐ │
-│ │  Remaining balance       │ │
-│ │  ৳ 12,450.00             │ │
-│ │  + Deposits   − Expenses │ │
-│ │  ৳20,000      ৳7,550     │ │
-│ └──────────────────────────┘ │
-│ [3 Records]   [42 Entries]   │
-│                              │
-│ Recent records        See all│
-│ ┌──────────────────────────┐ │
-│ │ Tour            ৳ 1,200  │ │
-│ │ 12 entries · 2d ago      │ │
-│ └──────────────────────────┘ │
-│ ┌──────────────────────────┐ │
-│ │ Car Refuel      −৳ 46.35 │ │
-│ └──────────────────────────┘ │
-│                              │
-│                       (+)    │
-├──────────────────────────────┤
-│ Dash  Records  Stats  Settings│
-└──────────────────────────────┘
-```
-- Hero card uses accent container.
-- Quick action FAB opens "Add record / Add entry" speed dial or sheet.
-- Pull-to-refresh not needed (local Flow); use a subtle sync-free state.
+### Record detail
 
-### 5.3 Records list
-```
-┌──────────────────────────────┐
-│ Records            🔍  ⋮     │
-├──────────────────────────────┤
-│ [Search records…]            │
-│ Sort: Updated ▾              │
-│ ┌──────────────────────────┐ │
-│ │ Tour                     │ │
-│ │ +৳2,000  −৳1,500  =৳500  │ │
-│ └──────────────────────────┘ │
-│ ┌──────────────────────────┐ │
-│ │ Weekend Party            │ │
-│ │ +৳500    −৳500    =৳0    │ │
-│ └──────────────────────────┘ │
-│                       (+)    │
-└──────────────────────────────┘
-```
-- Swipe actions: share, delete (optional).
-- Empty state: illustration + "Create your first record".
+- Summary card with deposits, expenses, and remaining.
+- Search field plus controls for type, category, and sort.
+- Entries are rows showing sign, formatted amount, label, category, date, note.
+- Extended FAB labeled "Add entry" opens a modal bottom sheet.
+- Calculator icon opens a safe calculator dialog and can insert the result.
+- Share/copy builds a plain-text invoice.
 
-### 5.4 Record detail
-```
-┌──────────────────────────────┐
-│ ←  Tour                  ⋮   │
-│    12 entries · updated 2d ago│
-├──────────────────────────────┤
-│ [calc] [share] [filter]      │
-│ ┌──────────────────────────┐ │
-│ │ Deposit   ৳2,000         │ │
-│ │ Expense   ৳1,500         │ │
-│ │ Remaining ৳500           │ │
-│ └──────────────────────────┘ │
-│ Entries                      │
-│ ┌──────────────────────────┐ │
-│ │ Muhib            + ৳200  │ │
-│ │ Bus Fare         − ৳80   │ │
-│ │ Snacks           − ৳20   │ │
-│ └──────────────────────────┘ │
-│ [ + Add entry ]              │
-└──────────────────────────────┘
-```
-- Entries are rows, not form fields; tap opens edit sheet.
-- Long-press or overflow for delete/duplicate.
-- Add entry via modal bottom sheet with type toggle, name, amount, date,
-  category, calculator shortcut.
+### Add/edit entry sheet
 
-### 5.5 Add/Edit entry (bottom sheet)
-```
-┌──────────────────────────────┐
-│ Add entry                ✕   │
-│ [ Deposit ] [ Expense ]      │
-│ Label  [______________]      │
-│ Amount [ 0.00 ]  [calc]      │
-│ Date   [ Today ▾ ]           │
-│ Category [ Optional ▾ ]      │
-│ Note   [______________]      │
-│         [ Save ]             │
-└──────────────────────────────┘
-```
-- Type toggle is a segmented button; color + icon + text.
-- Amount uses `KeyboardType.Decimal`; validates per currency decimals.
-- Sheet expands for keyboard; Save disabled until valid.
+- Type toggle: Deposit / Expense.
+- Fields: label, amount, date picker, category chips, note.
+- Amount field shows an expression result preview when an operator is present.
+- Save validates before closing the sheet.
+- New entries default to today; dates are stored at local noon.
 
-### 5.6 Statistics
-```
-┌──────────────────────────────┐
-│ Statistics           ⋮       │
-├──────────────────────────────┤
-│ [This month ▾] [Custom]      │
-│ ┌────────┐┌────────┐         │
-│ │Income  ││Expense │         │
-│ └────────┘└────────┘         │
-│ Monthly flow                 │
-│  ▁▃▅▂▆▄ (bar chart)          │
-│ By category                  │
-│  ◔ donut + legend            │
-│ Top records                  │
-│  1. Tour        ৳1,500       │
-└──────────────────────────────┘
-```
-Details in [06-STATISTICS.md](./06-STATISTICS.md).
+### Statistics
 
-### 5.7 Settings
-Grouped list:
-- **Money:** Currency.
-- **Appearance:** Theme (System/Light/Dark), Accent color, Dynamic color,
-  Font size.
-- **Data:** Export data, Import data, Clear all data.
-- **Other:** Get started, About, Version.
-- Danger items in error color.
+- Horizontal preset range chips.
+- Net card with savings rate.
+- Monthly flow bars drawn with animated Compose components.
+- Category donut drawn with Compose `Canvas` plus a legend.
+- Empty state suggests adding data or choosing another range.
 
-### 5.8 About
-Logo + name + tagline, version/build, What's new list, links (site, portfolio,
-feedback), share, copyright.
+### Settings
 
-## 6. Component library
+- Appearance: System/Light/Dark segmented control, dynamic-color switch on
+  API 31+, font-size slider (85%–130%).
+- Currency: dialog with radio choices; changing currency asks for confirmation.
+- Data rows: Categories, Backup & data, About TrackMint.
+- Tap sounds are fixed on; the old toggle is commented out in code.
+- There is no "Get started" or accent-color row.
 
-| Component | Use |
-|-----------|-----|
-| `AppTopBar` | Consistent title/menu/actions |
-| `MoneyText` | Signed, formatted currency, color by type |
-| `SummaryCard` | Balance / deposit / expense |
-| `RecordCard` | Record row with totals |
-| `EntryRow` | Entry label, sign, amount, date |
-| `EmptyState` | Icon + message + action |
-| `ErrorState` | Message + retry |
-| `LoadingState` | Skeleton or spinner |
-| `ConfirmDialog` | Destructive actions |
-| `AmountKeypad` / `CalculatorSheet` | Amount entry |
-| `RangeSelector` | Statistics date filter |
-| `SnackbarHost` | Save/undo/error feedback |
-| `SectionHeader` | Group labels |
+### Categories
 
-## 7. Design tokens (proposal)
+- List grouped by persisted order.
+- Add/edit sheet: name, type, and 1-based position.
+- Up/down controls persist the new order.
+- Delete confirmation explains that entries become uncategorized.
 
-- **Shape:** cards 16dp, sheets 24dp top, buttons 12dp, pills 50%.
-- **Spacing:** 4 / 8 / 12 / 16 / 24 / 32 dp.
-- **Elevation:** low (cards), medium (FAB), high (sheets/dialogs).
-- **Type scale:** Material 3 default (Display/Headline/Title/Body/Label).
-- **Iconography:** Material Symbols; consistent 24dp.
-- **Color:** Material 3 roles; see [07-THEMES.md](./07-THEMES.md).
+### Backup & data
+
+- Overview card with record/entry counts, currency, and an unencrypted warning.
+- Export rows: Backup file (JSON), Spreadsheet (CSV).
+- Restore row opens a file picker and then a Merge/Replace dialog.
+- Danger zone: Delete all data confirmation; settings are kept.
+
+### About
+
+- App logo, name, version, and offline-first description.
+- "What's new in v2" list.
+- Source-code link and Share TrackMint row.
+- Poppins/Open Font License note.
+
+## 6. Shared components
+
+Available under `ui/components/`:
+
+- `ScreenHeader`, `SectionHeader`, `TrackMintCard`, `TrackMintTextField`
+- `PrimaryButton`, `SecondaryButton`, `SearchField`, `StatTile`
+- `EmptyState`, `ConfirmDialog`, `CalculatorDialog`
+
+Additional screen-local components include record/entry rows, category rows,
+settings rows, statistic cards, and chart drawing helpers.
+
+## 7. Design tokens
+
+- **Shape scale:** 6 / 8 / 10 / 12 / 16 dp; deliberately modest radii.
+- **Elevation:** shadows and tonal elevation are set to zero; separation uses
+  surface containers and borders.
+- **Spacing:** 4 / 8 / 12 / 14 / 16 / 20 / 24 / 28 / 32 dp are common.
+- **Typography:** Poppins across all Material 3 typography roles.
+- **Motion:** screen fades/scales around 160–220 ms; bars animate when data changes.
+- **Colors:** Material 3 roles plus semantic success/danger/warning/info colors.
 
 ## 8. Interaction patterns
 
-- Add record: FAB → dialog with name (+ optional note) → create → open detail.
-- Save entry: instant, sheet closes, snackbar "Entry added" + Undo.
-- Delete: confirm dialog with destructive button; snackbar Undo.
-- Rename: inline via dialog; validate and save.
-- Copy/share: share sheet; success snackbar.
-- Calculator: opens sheet, result inserts into amount field.
-- Errors: inline for fields, snackbar for operations.
+- Record creation: FAB -> sheet -> save -> record appears in list.
+- Entry creation: Add entry FAB -> sheet -> save -> totals/list update.
+- Delete: confirmation -> delete -> Undo snackbar (records and entries only).
+- Category reorder: up/down buttons -> persisted contiguous order.
+- Export/import: SAF picker -> result message or restore dialog.
+- Tap sounds: a soft click is played on tappable rows/buttons/navigation.
 
-## 9. Empty / loading / error states
+## 9. States
 
-| Screen | Empty | Loading | Error |
-|--------|-------|---------|-------|
-| Dashboard | "No records yet" + Create | Card skeletons | Retry |
-| Records | Illustration + Create | Row skeletons | Retry |
-| Record detail | "No entries" + Add | Row skeletons | Retry |
-| Statistics | "No data in range" | Chart skeleton | Retry |
-| Import | — | Progress + cancel | Detailed error |
+- Empty states exist for dashboard, records, record detail entries, search
+  results, and statistics.
+- Busy state for import/export is shown in Backup & data.
+- Errors are shown in dialogs or snackbars.
+- There are no skeleton-loading states; local Room Flows update directly.
 
 ## 10. Accessibility
 
-- Minimum touch target 48×48dp.
-- Content descriptions for icons; decorative images marked null.
-- Never rely on color alone for +/−; include sign and label.
-- Support font scaling up to 200%; test layouts.
-- Contrast ≥ 4.5:1 for body text.
-- TalkBack order follows visual order.
-- RTL-safe layouts (start/end instead of left/right).
-- Haptic feedback on destructive confirm (optional).
+- Icon buttons use content descriptions.
+- Deposit/expense are encoded with sign and text as well as color.
+- Typography uses the in-app slider as the app font scale; the slider sets the
+  Compose `Density` font scale rather than multiplying the system scale.
+- Layouts use Material 3 semantics and support RTL via the manifest flag.
+- Manual TalkBack, 200% system font, and contrast checks remain part of QC.
 
-## 11. Responsive and adaptive
+## 11. Responsive behavior
 
-- Compact: single column, bottom nav, full-width cards.
-- Medium: two-column dashboard (summary + recent), navigation rail.
-- Expanded: list-detail layout (records list + detail pane), drawer.
-- Landscape: scrollable forms, side-by-side summary cards.
-- Use `WindowSizeClass` and `BoxWithConstraints`.
-
-## 12. Motion
-
-- Screen transitions: shared-axis X for forward/back.
-- List item add: fade + slide up.
-- Totals: animate numeric changes.
-- Sheets: standard Material motion.
-- Keep durations 150–300ms; respect "remove animations" accessibility setting.
-
-## 13. Microcopy guidelines
-
-- Short, action-oriented, no jargon.
-- Empty states suggest the next action.
-- Errors say what happened and how to fix it.
-- Destructive confirmations name the item and consequence.
-- Amounts always show currency symbol and 2 decimals (except JPY).
+- The current layout is phone-first and uses one column.
+- No adaptive rail, drawer, or list-detail pane is implemented.
+- Landscape and tablet usability should be checked manually, but dedicated
+  adaptive layouts are deferred.

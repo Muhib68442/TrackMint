@@ -1,148 +1,181 @@
 # 09 — Navigation
 
-## 1. Model
+This document describes the navigation actually implemented in V2. Earlier
+proposals for type-safe routes, onboarding, and an adaptive rail/drawer were not
+implemented.
 
-- **Single-activity** app: `MainActivity` hosts a Compose `NavHost`.
-- Navigation Compose with **type-safe routes** (Kotlin serialization).
-- Adaptive navigation shell (bottom bar / rail / drawer) around top-level
-  destinations.
+## 1. Current model
 
-## 2. Top-level destinations
+- **Single activity:** `MainActivity` hosts a Compose `NavHost` through
+  `TrackMintRoot`.
+- **Library:** Navigation Compose 2.8.5.
+- **Routes:** plain strings defined by `TopLevelDestination` and `Routes`; there
+  are no `@Serializable` route classes.
+- **Start destination:** `dashboard`.
+- **Shell:** one `Scaffold` with a shared snackbar host and a floating bottom
+  bar shown only on top-level routes.
+- **No onboarding, no deep links, no navigation rail, no drawer, and no
+  tablet list-detail pane.**
 
-| Destination | Route | Icon (Material Symbols) |
-|-------------|-------|--------------------------|
-| Dashboard | `Dashboard` | `dashboard` |
-| Records | `Records` | `receipt_long` |
-| Statistics | `Statistics` | `bar_chart` |
-| Settings | `Settings` | `settings` |
+## 2. Route table
 
-About, Import/Export, Onboarding, and Record Detail are child destinations
-(reached from top-level screens).
+| Destination | Route | Icon | Kind |
+|-------------|-------|------|------|
+| Dashboard | `dashboard` | `SpaceDashboard` | Top-level, start |
+| Records | `records` | `ReceiptLong` | Top-level |
+| Statistics | `statistics` | `Insights` | Top-level |
+| Settings | `settings` | `Settings` | Top-level |
+| Record detail | `record/{recordId}` | — | Child, `NavType.LongType` |
+| Categories | `categories` | — | Child of Settings |
+| Backup & data | `import-export` | — | Child of Settings |
+| About | `about` | — | Child of Settings |
 
-## 3. Nav graph
+There is no `onboarding` route and no first-run flag.
 
-```
-Root
-├── onboarding (shown when first_run_completed == false)
-├── main (navigation shell)
-│   ├── dashboard
-│   ├── records
-│   │   └── recordDetail/{recordId}
-│   ├── statistics
-│   └── settings
-│       ├── about
-│       └── importExport
-└── (global) dialogs handled in-place, not as routes
-```
+## 3. Actual nav graph
 
-### Routes (type-safe)
-```kotlin
-@Serializable data object OnboardingRoute
-@Serializable data object DashboardRoute
-@Serializable data object RecordsRoute
-@Serializable data class RecordDetailRoute(val recordId: Long)
-@Serializable data object StatisticsRoute
-@Serializable data object SettingsRoute
-@Serializable data object AboutRoute
-@Serializable data object ImportExportRoute
-```
-
-## 4. Screen → actions
-
-| Screen | Primary action | Secondary |
-|--------|----------------|-----------|
-| Dashboard | FAB → Add record / Add entry | Open recent record, See all |
-| Records | FAB → Add record | Search, sort, filter |
-| Record detail | FAB / button → Add entry | Calculator, share, edit, delete |
-| Statistics | Range selector | Export range (P2) |
-| Settings | — | Export, import, clear, about |
-| About | Share app | Links |
-
-## 5. Back handling
-
-- System back navigates up the nav stack.
-- From a top-level destination, back exits the app.
-- If an entry sheet has unsaved input, back closes the sheet first (no data
-  loss warning needed for short drafts; show confirm only if text entered).
-- Import progress: back is blocked with a confirmation ("Cancel import?").
-- Onboarding: back moves to the previous page; at the first page it exits.
-
-## 6. First-run flow
-
-```
-App launch
-   │
-   ├─ first_run_completed == false → Onboarding (welcome → how it works → setup)
-   │        └─ finish → main/dashboard
-   └─ true → main/dashboard
+```text
+TrackMintRoot (Scaffold + NavHost, start = dashboard)
+├── dashboard
+│   ├── -> record/{recordId}      (recent record tap)
+│   ├── -> records                (quick action / See all)
+│   ├── -> statistics             (quick action)
+│   └── -> settings               (quick action)
+├── records
+│   └── -> record/{recordId}
+├── statistics
+├── settings
+│   ├── -> categories
+│   ├── -> import-export
+│   └── -> about
+└── shared SnackbarHost            (Undo for records and entries)
 ```
 
-- Onboarding can be skipped; skipping marks it completed.
-- Runnable again from Settings → Get started.
-- After a v1 import, onboarding is considered completed.
+Child screens call `navController.popBackStack()` through `ScreenHeader`.
+The floating bottom bar is hidden on child routes.
 
-## 7. Adaptive navigation
-
-Use Material 3 window size classes:
+## 4. Route definitions
 
 ```kotlin
-when (windowSizeClass.widthSizeClass) {
-    Compact -> BottomNavigation(items)
-    Medium -> NavigationRail(items)
-    Expanded -> PermanentNavigationDrawer(items)
+sealed class TopLevelDestination(val route: String, val label: String, ...) {
+    data object Dashboard  : TopLevelDestination("dashboard", ...)
+    data object Records    : TopLevelDestination("records", ...)
+    data object Statistics : TopLevelDestination("statistics", ...)
+    data object Settings   : TopLevelDestination("settings", ...)
+}
+
+object Routes {
+    const val RECORD_DETAIL = "record/{recordId}"
+    const val ABOUT = "about"
+    const val IMPORT_EXPORT = "import-export"
+    const val CATEGORIES = "categories"
+
+    fun recordDetail(recordId: Long): String = "record/$recordId"
 }
 ```
 
-- Top-level destinations keep the same IDs in all modes.
-- Bottom bar labels always visible (4 items).
-- Selected destination highlighted with Material 3 indicators.
-- Motion: shared-axis transitions between top-level tabs.
+## 5. Screen → actions
+
+| Screen | Primary action | Secondary actions |
+|--------|----------------|-------------------|
+| Dashboard | Quick actions: Records, Statistics, Settings | Open recent record, See all records |
+| Records | Extended FAB → New record sheet | Search, sort menu, open detail |
+| Record detail | Extended FAB → Add entry sheet | Calculator, share/copy, edit, delete |
+| Statistics | Preset range chips | No export action on this screen |
+| Settings | Rows → Categories, Backup & data, About | Theme, dynamic color, font, currency |
+| Backup & data | JSON/CSV export, restore | Delete all data |
+| Categories | Add category sheet | Edit, move up/down, delete |
+| About | Share TrackMint | Source-code link |
+
+There is no dashboard FAB and no add-entry speed dial.
+
+## 6. Top-level navigation behavior
+
+`navigateToTopLevel` uses:
+
+```kotlin
+navController.navigate(destination.route) {
+    popUpTo(navController.graph.findStartDestination().id) {
+        saveState = true
+    }
+    launchSingleTop = true
+    restoreState = true
+}
+```
+
+This avoids duplicate top-level entries and preserves saved state. System back
+pops the stack; from a top-level destination it exits the app.
+
+## 7. Back handling and sheets
+
+- Child screens use the back arrow in `ScreenHeader`, which calls
+  `popBackStack()`.
+- Modal sheets and dialogs use Compose's standard dismissal/back behavior.
+- No custom "unsaved draft" confirmation is implemented.
+- Import progress has no blocking back confirmation; cancellation is not
+  represented as a route.
+- Undo is global: `TrackMintRoot` observes `UndoViewModel.pending` and shows a
+  snackbar with an **Undo** action. When the snackbar expires, the pending undo
+  is cleared.
 
 ## 8. State preservation
 
-- Each top-level destination keeps its scroll position and filter state.
-- Use `rememberSaveable` for transient UI, ViewModel for durable state.
-- Navigating back from detail reloads via Flow; no manual refresh.
-- Process death: ViewModels restore from SavedStateHandle where needed.
+- Top-level switches use `saveState` / `restoreState`.
+- Screen-local values such as search queries, sort selections, and filters use
+  `rememberSaveable`.
+- Records, entries, totals, and statistics are exposed as Room-backed Flows,
+  so returning to a screen does not require a manual refresh.
+- The detail route argument is a `Long` from `NavType.LongType`; the detail
+  ViewModel reads it from `SavedStateHandle` (defaulting to `0L`). There is no
+  deep-link/URI argument parsing.
 
-## 9. Deep links (optional, P2)
+## 9. Dialogs and sheets (not routes)
 
-- Not required for v2.0 (offline single-user).
-- Future: `trackmint://record/{id}` for shortcuts/widgets.
-- If added, validate the ID exists; otherwise show a "Record not found" state.
-
-## 10. Dialogs and sheets (not routes)
-
-- Add/edit record: `AlertDialog` or modal bottom sheet.
+- Add/edit record: modal bottom sheet.
 - Add/edit entry: modal bottom sheet.
-- Calculator: modal bottom sheet.
-- Confirm delete/clear: `AlertDialog`.
-- Import summary: dialog.
-- Use `ModalBottomSheet` with `rememberModalBottomSheetState`.
+- Calculator: modal dialog.
+- Category add/edit: modal bottom sheet.
+- Currency picker: dialog with confirmation when changed.
+- Delete/clear confirmations: `AlertDialog`.
+- Restore summary: dialog with **Merge** and **Replace** actions.
 
-## 11. Title mapping
+## 10. Title and back mapping
 
 | Route | App bar title | Back? |
 |-------|---------------|-------|
-| Dashboard | TrackMint (+ tagline) | No |
-| Records | Records | No |
-| Record detail | Record name + subtitle | Yes |
-| Statistics | Statistics | No |
-| Settings | Settings | No |
-| About | About | Yes |
-| Import/Export | Import / Export | Yes |
-| Onboarding | (no app bar) | contextual |
+| `dashboard` | Logo + `TrackMint` + today's date | No |
+| `records` | Records | No |
+| `record/{recordId}` | Record name + subtitle | Yes |
+| `statistics` | Statistics | No |
+| `settings` | Settings | No |
+| `categories` | Categories | Yes |
+| `import-export` | Backup & data | Yes |
+| `about` | About | Yes |
 
-## 12. Transitions
+## 11. Transitions
 
-- Forward (list → detail): shared-axis X or fade-through.
-- Back: reverse.
-- Tabs: fade-through.
-- Keep durations 200–300ms and respect reduced-motion settings.
+`NavHost` uses:
+
+- Enter: `fadeIn` + `scaleIn` over 220 ms, starting at 0.98 scale.
+- Exit: `fadeOut` + `scaleOut` over 160 ms, ending at 1.02 scale.
+- Pop enter/exit use the reverse scale direction.
+
+There is no explicit reduced-motion branch in the current code.
+
+## 12. Quick-add shortcut
+
+- Registered dynamically in `TrackMintApp` on Android 7.1 (API 25)+ via
+  `ShortcutManager`.
+- Shortcut ID: `new_record`; labels from `R.string.shortcut_new_record_*`.
+- Intent action: `com.muhib68442.trackmint.action.NEW_RECORD`.
+- `MainActivity` observes the action (including `addOnNewIntentListener`) and
+  sets `startNewRecord = true`.
+- `TrackMintRoot` navigates to `records`; `RecordsScreen` opens the new-record
+  sheet and then calls `onNewRecordHandled`.
+- No static shortcut XML resource is used.
 
 ## 13. Testing navigation
 
-- Compose UI tests assert destination after each action.
-- Back-stack tests for record detail → back → records.
-- First-run test with `first_run_completed = false`.
-- Process-death test for detail route with a valid/invalid ID.
+There are no Compose UI or navigation tests in the repository. Navigation,
+back behavior, state preservation, and the launcher shortcut are part of the
+manual QA checklist in [12-TESTING.md](./12-TESTING.md#5-manual-qa-checklist).
