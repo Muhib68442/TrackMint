@@ -106,8 +106,8 @@
 ## 4. Package structure
 
 ```
-com.trackmint.app
-├── TrackMintApplication.kt
+com.muhib68442.trackmint
+├── TrackMintApp.kt
 ├── MainActivity.kt
 ├── core/
 │   ├── model/            # domain models, Money, Currency

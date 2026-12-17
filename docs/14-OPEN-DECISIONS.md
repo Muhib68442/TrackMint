@@ -1,7 +1,7 @@
 # 14 — Open Decisions (needs your confirmation)
 
-The planning agent is not making final design/product decisions. Each item below
-has a **recommended default**; confirm or change it before implementation.
+Items marked **confirmed** below are implemented decisions. Remaining items are
+kept as historical planning notes unless explicitly reopened.
 
 ## Confirmed for implementation (2026-12-11)
 
@@ -13,7 +13,7 @@ has a **recommended default**; confirm or change it before implementation.
 | Min SDK | 24 |
 | Target / compile SDK | 35 |
 | DI | Hilt |
-| Version name/code | `2.0.0-alpha01` / `1` |
+| Version name/code | `2.0.0` / `2` |
 | Archive | Remove `Trackmint V1/` from V2; keep it on the `V1` branch |
 | Default accent | Mint; dynamic color exists as an opt-in toggle (off by default) |
 
@@ -151,7 +151,7 @@ Remaining rows below are still open unless marked confirmed.
 You can reply with a compact list, for example:
 
 ```
-A0 Kotlin, A1 TrackMint, A2 com.trackmint.app
+A0 Kotlin, A1 TrackMint, A2 com.muhib68442.trackmint
 C1 adaptive, C6 bottom sheet
 D3 Mint, D2 Poppins titles, D5 on
 E3 include categories, E7 hard delete + undo

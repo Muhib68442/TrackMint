@@ -1,7 +1,7 @@
 # 16 — Development Setup (V2 Android)
 
-> The project files exist, but **nothing has been built or downloaded by the
-> planning agent**. Follow these steps on your machine.
+> This guide describes the development environment used by the V2 Android
+> project. Follow these steps on your machine if setting it up elsewhere.
 
 ## 1. Prerequisites
 

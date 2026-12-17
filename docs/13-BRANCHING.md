@@ -168,4 +168,4 @@ schema history.
   deliberately.
 - Never commit a keystore or passwords.
 - Review `git status` before each commit.
-- The planning agent cannot commit or push; all commands above are for you.
+- Commits are made only when requested. Pushes are made only when requested.

@@ -1,242 +1,168 @@
 # 10 — Build and Release Setup
 
-> This document describes how to configure and build the Android app. The
-> planning agent does **not** create a keystore, sign, or produce an APK/AAB.
-> Those steps are performed by you in Android Studio.
+This document describes the current V2 Android build and release setup.
 
-## 1. Project setup
+## 1. Project identity
 
-1. Install **Android Studio** (latest stable) with the Android SDK.
-2. Create a new **Empty Activity (Jetpack Compose)** project.
-   - Name: `TrackMint`
-   - Package: `com.trackmint.app` (confirm in open decisions)
-   - Language: Kotlin
-   - Minimum SDK: 24
-3. Replace generated sources with the structure in
-   [02-ARCHITECTURE.md](./02-ARCHITECTURE.md).
+| Setting | Value |
+|---------|-------|
+| Namespace / applicationId | `com.muhib68442.trackmint` |
+| Debug applicationId | `com.muhib68442.trackmint.debug` |
+| Display name | `TrackMint` |
+| Min SDK | 24 |
+| Target / compile SDK | 35 |
+| Version code | 2 |
+| Version name | `2.0.0` |
+| Compose | Enabled |
+| BuildConfig | Enabled |
 
-## 2. Gradle configuration (reference)
+## 2. Build commands
 
-### `settings.gradle.kts`
-```kotlin
-pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-rootProject.name = "TrackMint"
-include(":app")
+Set up the Android SDK environment, then run from the repository root:
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
 ```
 
-### `build.gradle.kts` (root)
-```kotlin
-plugins {
-    alias(libs.plugins.android.application) apply false
-    alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.compose) apply false
-    alias(libs.plugins.ksp) apply false
-    alias(libs.plugins.hilt) apply false
-    alias(libs.plugins.kotlin.serialization) apply false
-}
+Release build with R8 and resource shrinking enabled:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
 ```
-
-### `app/build.gradle.kts`
-```kotlin
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.kotlin.serialization)
-}
-
-android {
-    namespace = "com.trackmint.app"
-    compileSdk = 35
-
-    defaultConfig {
-        applicationId = "com.trackmint.app"
-        minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "2.0.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
-
-    buildFeatures { compose = true }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = "17" }
-}
-
-ksp { arg("room.schemaLocation", "$projectDir/schemas") }
-```
-
-## 3. Version catalog
-
-Use `gradle/libs.versions.toml` for all dependency versions. Keep versions in
-one place; see the illustrative catalog in
-[02-ARCHITECTURE.md](./02-ARCHITECTURE.md#10-dependencies-expected).
-
-## 4. Manifest essentials
-
-```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application
-        android:name=".TrackMintApplication"
-        android:label="@string/app_name"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.TrackMint">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>
-```
-
-- **No `INTERNET` permission.**
-- **No storage permissions** (SAF handles files).
-- `allowBackup`: set `false` for privacy, or define `dataExtractionRules` if
-  enabling. Recommend `false` plus explicit user export.
-
-## 5. Signing (release)
-
-1. In Android Studio: **Build → Generate Signed Bundle/APK**.
-2. Create a keystore (`.jks`) **outside the repository**.
-3. Store passwords in your password manager; never commit them.
-4. Add to `~/.gradle/gradle.properties` or use environment variables:
-   ```properties
-   TRACKMINT_STORE_FILE=/absolute/path/trackmint-release.jks
-   TRACKMINT_STORE_PASSWORD=***
-   TRACKMINT_KEY_ALIAS=trackmint
-   TRACKMINT_KEY_PASSWORD=***
-   ```
-5. Reference them in `app/build.gradle.kts` only when needed.
-6. Add `*.jks`, `*.keystore`, `keystore.properties` to `.gitignore`.
-
-> Do not use debug signing for distribution; it cannot be updated with a
-> release key later.
-
-## 6. Build commands (you run these)
-
-```bash
-# Debug APK (installable on your device)
-./gradlew assembleDebug
-
-# Release AAB (for Play Store)
-./gradlew bundleRelease
-
-# Release APK (direct install)
-./gradlew assembleRelease
-
-# Install debug on a connected device
-./gradlew installDebug
-```
-
-On Windows use `gradlew.bat`.
 
 Outputs:
+
 - `app/build/outputs/apk/debug/app-debug.apk`
-- `app/build/outputs/apk/release/app-release.apk`
-- `app/build/outputs/bundle/release/app-release.aab`
+- `app/build/outputs/apk/release/app-release.apk` when release signing is configured
+- `app/build/outputs/apk/release/app-release-unsigned.apk` when release signing is not configured
 
-## 7. Installing on a device
+R8 mapping files are written to:
 
-- Enable **Developer options → USB debugging**.
-- Connect via USB and run `./gradlew installDebug`, or:
-  ```bash
-  adb install -r app/build/outputs/apk/debug/app-debug.apk
-  ```
-- Alternatively, share the APK file and side-load it (allow "Install unknown
-  apps" for the file manager).
+- `app/build/outputs/mapping/release/`
 
-## 8. ProGuard / R8
+## 3. Release signing
 
-- Keep Room entities (Room generates code; usually no keeps needed).
-- Keep `kotlinx.serialization` generated serializers:
-  ```proguard
-  -keepattributes *Annotation*, InnerClasses
-  -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
-  -keep,includedescriptorclasses class com.trackmint.app.**$$serializer { *; }
-  -keepclassmembers class com.trackmint.app.** { *** Companion; }
-  ```
-- Test release builds before distribution.
+Release signing is configured in `app/build.gradle.kts`, but is only enabled
+when signing values are available. Values can be provided either through
+`keystore.properties` in the repository root or through environment variables.
 
-## 9. Versioning
+`keystore.properties` is git-ignored. Do not commit it.
 
-- `versionName`: semantic (`2.0.0`, `2.0.1`, `2.1.0`).
-- `versionCode`: monotonically increasing integer.
-- Changelog lives in the app's About screen (`whatsNew`).
-- Tag releases on the V2 branch (you do this, not the agent).
+Copy `keystore.properties.example` to `keystore.properties`, then fill it:
 
-## 10. CI (optional)
+```properties
+storeFile=release.keystore
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=trackmint
+keyPassword=YOUR_KEY_PASSWORD
+```
 
-- GitHub Actions can run `./gradlew test lint assembleDebug` on push.
-- Signing secrets stay in CI secret storage, never in code.
-- The agent cannot push or configure repository secrets.
+`storeFile` may be absolute or relative to the repository root.
 
-## 11. Release checklist
+Environment variable equivalents:
 
-- [ ] `versionCode` / `versionName` bumped.
-- [ ] Changelog updated.
-- [ ] Release build tested on API 24 and latest.
-- [ ] Light/dark/large-font passes.
-- [ ] Export → clear → import round-trip verified.
-- [ ] No `INTERNET` permission.
-- [ ] ProGuard build installs and runs.
-- [ ] Signed with the release key.
-- [ ] Backup of the keystore taken.
+```powershell
+TRACKMINT_STORE_FILE
+TRACKMINT_STORE_PASSWORD
+TRACKMINT_KEY_ALIAS
+TRACKMINT_KEY_PASSWORD
+```
 
-## 12. Recommended `.gitignore` additions
+If all four values are present, `assembleRelease` produces a signed APK. If
+they are missing, the release APK is unsigned and must not be distributed.
+
+Do not use the debug keystore for distribution.
+
+## 4. Git-ignored signing files
+
+`.gitignore` includes:
 
 ```gitignore
-# Android
-*.iml
-.gradle/
-/local.properties
-/.idea/
-.DS_Store
-/build/
-/captures/
-.externalNativeBuild/
-.cxx/
-app/build/
-
-# Signing / secrets
 *.jks
 *.keystore
 keystore.properties
-
-# Room
-/app/schemas/   # optional: commit schemas for migration tests instead
+secrets.properties
 ```
+
+Keep a secure backup of the final release keystore and passwords outside the
+repository.
+
+## 5. Manifest essentials
+
+The app has no `INTERNET` permission. File export/import uses the Storage
+Access Framework.
+
+Launcher activity:
+
+```xml
+<activity
+    android:name=".MainActivity"
+    android:exported="true"
+    android:windowSoftInputMode="adjustResize"
+    android:theme="@style/Theme.TrackMint">
+    <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+    </intent-filter>
+</activity>
+```
+
+Automatic cloud backup and device transfer are disabled. The app uses explicit
+JSON backup plus CSV export instead:
+
+```xml
+android:allowBackup="false"
+android:fullBackupContent="false"
+android:dataExtractionRules="@xml/data_extraction_rules"
+```
+
+## 6. R8 / ProGuard
+
+Release builds use:
+
+```kotlin
+isMinifyEnabled = true
+isShrinkResources = true
+```
+
+`app/proguard-rules.pro` keeps:
+
+- Room database and annotated entity/DAO classes.
+- kotlinx.serialization backup models and serializer companions.
+- Hilt/Dagger generated classes.
+- `Application` subclasses.
+
+Always check `app/build/outputs/mapping/release/` after a release build.
+
+## 7. Versioning
+
+- `versionName`: user-facing semantic version.
+- `versionCode`: monotonically increasing integer.
+- Bump both before a release build.
+- Tag releases on the `V2` branch only after release verification.
+
+## 8. Quick-add shortcut
+
+The **New record** launcher shortcut is registered dynamically on Android 7.1
+(API 25) and newer through `ShortcutManager`. It opens `MainActivity` with
+`com.muhib68442.trackmint.action.NEW_RECORD`, navigates to Records, and opens
+the new record sheet.
+
+No manifest shortcut resource is used.
+
+## 9. Release checklist
+
+- [ ] Version code and name bumped.
+- [ ] Debug build and unit tests pass.
+- [ ] Release build passes with R8 and resource shrinking.
+- [ ] Release APK signed with the real release key.
+- [ ] Launcher/adaptive/monochrome icons verified.
+- [ ] Light/dark/large-font passes verified.
+- [ ] Export JSON → clear → restore verified.
+- [ ] CSV export verified.
+- [ ] Records, entries, totals, filters, sort, search, and undo verified.
+- [ ] Categories sort/reorder verified.
+- [ ] Quick-add launcher shortcut verified.
+- [ ] Tap sounds verified as fixed-on.
+- [ ] No `INTERNET` permission.
+- [ ] Keystore backed up outside the repository.
