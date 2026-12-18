@@ -1,0 +1,72 @@
+﻿{
+  "meta": {
+    "title": "TrackMint — Your money, clearly tracked",
+    "description": "A private, offline Android app for event-based money tracking. Records, balances, statistics, and backups — no account, no cloud.",
+    "siteUrl": "https://muhib68442.github.io/TrackMint/",
+    "themeColor": "#06110C",
+    "locale": "en"
+  },
+  "brand": {
+    "name": "TrackMint",
+    "tagline": "Every event. Every balance. In your hands.",
+    "short": "Private money tracking for real life.",
+    "year": 2026
+  },
+  "nav": [
+    { "label": "Why", "href": "#why" },
+    { "label": "Features", "href": "#features" },
+    { "label": "How it works", "href": "#how" },
+    { "label": "Privacy", "href": "#privacy" },
+    { "label": "FAQ", "href": "#faq" },
+    { "label": "Download", "href": "#download", "cta": true }
+  ],
+  "hero": {
+    "eyebrow": "Android · Offline · Private",
+    "title": "Your money, clearly tracked.",
+    "lead": "Track trips, events, and daily spending in simple records with honest balances. No signup. No cloud. No noise.",
+    "primaryCta": "Download for Android",
+    "secondaryCta": "See what's inside",
+    "secondaryHref": "#features",
+    "badges": [
+      "Android 7.0+",
+      "Version 2.0.0",
+      "No internet permission",
+      "No subscription"
+    ]
+  },
+  "preview": {
+    "label": "Illustrative preview",
+    "note": "Your real data stays on your device.",
+    "record": "Weekend Trip",
+    "recordNote": "Shared travel fund",
+    "remaining": "৳ 24,650.00",
+    "income": "৳ 42,000.00",
+    "expense": "৳ 17,350.00",
+    "entries": [
+      { "name": "Shared fund", "type": "deposit", "amount": "+ ৳ 20,000.00", "date": "11 Mar" },
+      { "name": "Ticket", "type": "expense", "amount": "− ৳ 3,200.00", "date": "12 Mar" },
+      { "name": "Hotel", "type": "expense", "amount": "− ৳ 8,500.00", "date": "13 Mar" }
+    ]
+  },
+  "highlights": [
+    { "value": "100%", "label": "On-device" },
+    { "value": "0", "label": "Accounts required" },
+    { "value": "2.0.0", "label": "Current release" },
+    { "value": "API 24+", "label": "Android 7.0 and up" }
+  ],
+  "cta": {
+    "title": "Ready to see where your money went?",
+    "text": "Install TrackMint, create a record, and log your first entry in seconds.",
+    "button": "Get the APK"
+  },
+  "footer": {
+    "note": "Clarity without handing over your data.",
+    "links": [
+      { "label": "Source on GitHub", "href": "https://github.com/Muhib68442/TrackMint" },
+      { "label": "Release notes", "href": "#changelog" },
+      { "label": "Back to top", "href": "#top" }
+    ],
+    "credit": "",
+    "copyright": "© 2026 TrackMint. Made with care."
+  }
+}

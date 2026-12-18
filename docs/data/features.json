@@ -1,0 +1,49 @@
+﻿{
+  "section": {
+    "eyebrow": "Built around real events",
+    "title": "Everything you need. Nothing you don't.",
+    "text": "TrackMint is event-based: create a record, log money in or out, and see the real balance. No budget limits. No clutter."
+  },
+  "groups": [
+    {
+      "id": "track",
+      "icon": "receipt",
+      "title": "Track with confidence",
+      "features": [
+        { "title": "Named records", "text": "Trips, projects, or events — each with its own balance." },
+        { "title": "Deposits & expenses", "text": "Add amount, date, note, and an optional category." },
+        { "title": "Honest totals", "text": "Deposits, expenses, and remaining update instantly." }
+      ]
+    },
+    {
+      "id": "clarity",
+      "icon": "chart",
+      "title": "See the whole picture",
+      "features": [
+        { "title": "Dashboard pulse", "text": "Total balance and recent records in one calm view." },
+        { "title": "Preset statistics", "text": "This month, 3/6 months, this year, or all time." },
+        { "title": "Clear charts", "text": "Monthly flow bars and a category split donut." }
+      ]
+    },
+    {
+      "id": "control",
+      "icon": "sliders",
+      "title": "Stay in control",
+      "features": [
+        { "title": "Undo mistakes", "text": "Delete something by accident? Undo it instantly." },
+        { "title": "Search & filter", "text": "Find entries by name, note, type, or category." },
+        { "title": "Calculator built in", "text": "Type 500-120+30 and let TrackMint do the math." }
+      ]
+    },
+    {
+      "id": "continuity",
+      "icon": "database",
+      "title": "Keep your data",
+      "features": [
+        { "title": "JSON backup", "text": "Export a full snapshot and restore by merge or replace." },
+        { "title": "CSV export", "text": "Open every entry in a spreadsheet-friendly file." },
+        { "title": "You choose", "text": "Files move only through the system picker. No auto sync." }
+      ]
+    }
+  ]
+}

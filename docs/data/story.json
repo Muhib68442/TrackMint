@@ -1,0 +1,104 @@
+﻿{
+  "why": {
+    "section": {
+      "eyebrow": "Why TrackMint exists",
+      "title": "Clarity should feel calm.",
+      "text": "Most money apps want too much from you. TrackMint keeps the part that matters: knowing where your money went."
+    },
+    "items": [
+      {
+        "icon": "shield",
+        "title": "Private by design",
+        "text": "Data stays in local SQLite on your device. No login, no analytics, no INTERNET permission."
+      },
+      {
+        "icon": "spark",
+        "title": "Honest by default",
+        "text": "Amounts use integer minor units, not floating point. Totals come straight from real entries."
+      },
+      {
+        "icon": "undo",
+        "title": "Fast by habit",
+        "text": "Open to a new record fast. Add entries, undo mistakes, and move on."
+      }
+    ]
+  },
+  "how": {
+    "section": {
+      "eyebrow": "Four simple moves",
+      "title": "From zero to clarity in minutes.",
+      "text": "No setup wizard. Just the things you actually do."
+    },
+    "steps": [
+      { "title": "Create a record", "text": "Name a trip, event, project, or month." },
+      { "title": "Log money", "text": "Add deposits and expenses with date, note, and category." },
+      { "title": "See the balance", "text": "Totals stay updated on every screen." },
+      { "title": "Back up your way", "text": "Export JSON or CSV when you choose." }
+    ]
+  },
+  "privacy": {
+    "section": {
+      "eyebrow": "Privacy, not a promise",
+      "title": "Built so nothing leaks by accident.",
+      "text": "TrackMint works in airplane mode. Android auto backup and device transfer are disabled — you control exports."
+    },
+    "points": [
+      "No INTERNET permission in the release manifest",
+      "Local Room/SQLite database in app-private storage",
+      "No account, login, telemetry, or analytics SDK",
+      "Manual JSON backup and CSV export via system picker",
+      "Android cloud backup and device transfer disabled",
+      "Backups are unencrypted — store export files safely"
+    ]
+  },
+  "faq": {
+    "section": {
+      "eyebrow": "Good questions",
+      "title": "Before you install."
+    },
+    "items": [
+      {
+        "q": "What does event-based mean here?",
+        "a": "You track money by named record — a trip, event, project, or period. Each record holds deposits and expenses, and TrackMint calculates the balance."
+      },
+      {
+        "q": "Does it have monthly category budgets?",
+        "a": "No. TrackMint avoids category budget limits by design. Categories are for labeling and statistics."
+      },
+      {
+        "q": "Where is my data stored?",
+        "a": "In a local SQLite database inside the app's private storage. Nothing is sent to a server."
+      },
+      {
+        "q": "How do I move to another phone?",
+        "a": "Export a JSON backup, copy it to the new phone, then restore it. Choose Merge or Replace."
+      },
+      {
+        "q": "Can I open entries in a spreadsheet?",
+        "a": "Yes. CSV export includes every entry with record, type, amount, currency, date, category, and note."
+      },
+      {
+        "q": "Which Android versions are supported?",
+        "a": "Android 7.0 (API 24) and newer."
+      },
+      {
+        "q": "Does changing currency convert old amounts?",
+        "a": "No. It reinterprets stored amounts in the new currency and asks for confirmation. No exchange rates are applied."
+      }
+    ]
+  },
+  "changelog": {
+    "section": {
+      "eyebrow": "What's new",
+      "title": "Version 2.0.0",
+      "text": "A native Android release — built for calm, clarity, and reliable local data."
+    },
+    "items": [
+      { "tag": "Core", "text": "Native Android app with Room, Hilt, DataStore, and Jetpack Compose." },
+      { "tag": "Insight", "text": "Statistics with preset ranges, monthly bars, and a category donut." },
+      { "tag": "Data", "text": "Versioned JSON backup (merge/replace) and spreadsheet CSV export." },
+      { "tag": "Control", "text": "Search, filters, sort, undo, calculator, and invoice-style sharing." },
+      { "tag": "Identity", "text": "Mint palette, Poppins typography, adaptive icon, and quick-add shortcut." }
+    ]
+  }
+}
